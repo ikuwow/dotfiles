@@ -11,6 +11,7 @@ tap "configcat/tap", trusted: true
 tap "pipe-cd/tap", trusted: true
 tap "datadog-labs/pack", trusted: true
 tap "anthropics/tap", trusted: true
+tap "terraform-linters/tap", trusted: true
 
 brew "mas"
 
@@ -124,7 +125,7 @@ brew "golangci-lint"
 
 brew "actionlint"
 brew "yamllint"
-brew "tflint"
+cask "terraform-linters/tap/tflint"
 brew "ansible-lint"
 brew "hadolint"
 brew "datadog-labs/pack/pup"
@@ -200,9 +201,9 @@ cask "opendisplay"
 mas "Dark Reader for Safari", id: 1438243180
 mas "Userscripts", id: 1463298887
 mas "The Unarchiver", id: 425424353
-mas "Numbers", id: 409203825
-mas "Keynote", id: 409183694
-mas "Pages", id: 409201541
+mas "Numbers", id: 361304891
+mas "Keynote", id: 361285480
+mas "Pages", id: 361309726
 mas "Day One", id: 1055511498
 mas "Fantastical", id: 975937182
 mas "New File Menu", id: 1064959555
