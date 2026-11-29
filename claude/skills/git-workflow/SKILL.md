@@ -210,7 +210,7 @@ flowchart TD
     ci --> round
     review --> round
     events --> round
-    round -- "claim or branch changed" --> selfcheck
+    round -- "claim added or changed, or branch changed" --> selfcheck
     round -- "branch changed" --> narrative
     round -- "pushed" --> ci
     round -- "nothing left" --> finalize["5. Finalize"]
@@ -312,10 +312,15 @@ none to wait for.
      answers, since the claims `/pr-selfcheck` judged stand as it judged
      them; a prose defect such an edit brings in is left to the human
      reviewer
-   - After two re-runs that followed body-only fixes on this PR, fix the
-     Fix items of later runs by deleting the claims they flag, since a
+     - A deletion counts here only while the body still names the
+       change, its decisions, and its verification mechanism
+   - Run at most two re-runs that follow body-only fixes for this PR in
+     this session, counted afresh from each design-change round, since a
      body that keeps drawing new findings from its own additions is
      growing past what the reviewer needs
+     - For the Fix items of the second such re-run, delete each claim the
+       reviewer's decision does not depend on, and report the rest in
+       the assistant message as left for the human reviewer
 
 Go to the Finalize step when all of these hold:
 
