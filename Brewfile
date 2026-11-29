@@ -11,7 +11,6 @@ tap "configcat/tap", trusted: true
 tap "pipe-cd/tap", trusted: true
 tap "datadog-labs/pack", trusted: true
 tap "anthropics/tap", trusted: true
-tap "terraform-linters/tap", trusted: true
 
 brew "mas"
 
@@ -125,7 +124,6 @@ brew "golangci-lint"
 
 brew "actionlint"
 brew "yamllint"
-cask "terraform-linters/tap/tflint"
 brew "ansible-lint"
 brew "hadolint"
 brew "datadog-labs/pack/pup"
