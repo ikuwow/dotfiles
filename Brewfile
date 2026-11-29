@@ -193,6 +193,7 @@ cask "wireshark-app"
 cask "zotero"
 cask "space-rabbit"
 cask "lookaway"
+cask "opendisplay"
 
 # Work related
 
