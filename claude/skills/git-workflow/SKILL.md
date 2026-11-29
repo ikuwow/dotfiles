@@ -282,6 +282,10 @@ none to wait for.
 1. Fix every self-review "Fix" item. Each "Note" is either acted on too,
    or declined in the assistant message with the reason — a Note passed
    over in silence leaves the user unable to see the call was made
+   - A Fix on a claim the body does not support is fixed by deleting the
+     claim when the reviewer's decision does not depend on it, and by
+     adding evidence only when it does, since evidence written into the
+     body is itself made of claims the next run judges
 1. Apply what the `narrative-checker` agent reported: each rewrite or
    removal, with an escalated line's rationale moved into the PR body
    first. In a rule, skill, or agent definition, apply one only when it
@@ -299,14 +303,19 @@ none to wait for.
    `implementer-dispatch.md`, wait for its completion report, and push
    anything it left
 1. Re-run `/pr-selfcheck` once, here, when the branch changed or a body
-   edit added, changed, or removed a claim (a fact, figure, decision, or
-   scope) since its last run, and the `narrative-checker` agent when the
-   branch changed, then run the next fix round on what they, CI, and any
-   code review report
-   - Any other body edit, such as a rewording, a split, or a reorder,
-     needs none, whatever finding or Note it answers, since the claims
-     `/pr-selfcheck` judged stand as it judged them; a prose defect such
-     an edit brings in is left to the human reviewer
+   edit added or changed a claim (a fact, figure, decision, or scope)
+   since its last run, and the `narrative-checker` agent when the branch
+   changed, then run the next fix round on what they, CI, and any code
+   review report
+   - Any other body edit, such as a deletion of claims, a rewording, a
+     split, or a reorder, needs none, whatever finding or Note it
+     answers, since the claims `/pr-selfcheck` judged stand as it judged
+     them; a prose defect such an edit brings in is left to the human
+     reviewer
+   - After two re-runs that followed body-only fixes on this PR, fix the
+     Fix items of later runs by deleting the claims they flag, since a
+     body that keeps drawing new findings from its own additions is
+     growing past what the reviewer needs
 
 Go to the Finalize step when all of these hold:
 
