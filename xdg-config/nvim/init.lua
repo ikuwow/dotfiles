@@ -251,7 +251,13 @@ local function nvim_tree_on_attach(bufnr)
   local function opts(desc)
     return { desc = 'nvim-tree: ' .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
   end
-  vim.keymap.set('n', 'l', api.node.open.edit, opts('Open'))
+  -- open.edit on the root line moves the tree root and the cwd up a level
+  vim.keymap.set('n', 'l', function()
+    local node = api.tree.get_node_under_cursor()
+    if node and node.absolute_path ~= api.tree.get_nodes().absolute_path then
+      api.node.open.edit()
+    end
+  end, opts('Open'))
   vim.keymap.set('n', 'h', api.node.navigate.parent_close, opts('Close Directory'))
 end
 
