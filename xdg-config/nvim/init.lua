@@ -254,7 +254,7 @@ local function nvim_tree_on_attach(bufnr)
   -- open.edit on the root line moves the tree root and the cwd up a level
   vim.keymap.set('n', 'l', function()
     local node = api.tree.get_node_under_cursor()
-    if node and node.absolute_path ~= api.tree.get_nodes().absolute_path then
+    if node and node.parent then
       api.node.open.edit()
     end
   end, opts('Open'))
