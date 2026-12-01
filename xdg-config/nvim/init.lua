@@ -243,8 +243,8 @@ if ok then
   })
 end
 
--- l and h expand and collapse directories, as fern.vim's defaults do; the
--- tree's defaults leave both as cursor motions
+-- l opens the node under the cursor and h closes a directory, after
+-- fern.vim's defaults; the tree's defaults leave both as cursor motions
 local function nvim_tree_on_attach(bufnr)
   local api = require('nvim-tree.api')
   api.map.on_attach.default(bufnr)
@@ -252,16 +252,7 @@ local function nvim_tree_on_attach(bufnr)
     return { desc = 'nvim-tree: ' .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
   end
   vim.keymap.set('n', 'l', api.node.open.edit, opts('Open'))
-  -- parent_close closes the node's parent, so an expanded directory under
-  -- the cursor is closed itself first
-  vim.keymap.set('n', 'h', function()
-    local node = api.tree.get_node_under_cursor()
-    if node and node.type == 'directory' and node.open then
-      api.node.open.edit()
-    else
-      api.node.navigate.parent_close()
-    end
-  end, opts('Close Directory'))
+  vim.keymap.set('n', 'h', api.node.navigate.parent_close, opts('Close Directory'))
 end
 
 local ok_tree, nvim_tree = pcall(require, 'nvim-tree')
