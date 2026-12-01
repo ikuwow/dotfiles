@@ -259,6 +259,9 @@ local function nvim_tree_on_attach(bufnr)
     end
   end, opts('Open'))
   vim.keymap.set('n', 'h', api.node.navigate.parent_close, opts('Close Directory'))
+  -- M stays Vim's jump to the middle of the window, over the tree's
+  -- no-bookmark filter toggle
+  vim.keymap.del('n', 'M', { buffer = bufnr })
 end
 
 local ok_tree, nvim_tree = pcall(require, 'nvim-tree')
