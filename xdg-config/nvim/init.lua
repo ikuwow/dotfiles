@@ -243,8 +243,8 @@ if ok then
   })
 end
 
--- l opens the node under the cursor and h closes a directory, after
--- fern.vim's defaults; the tree's defaults leave both as cursor motions
+-- l opens the node under the cursor and h closes a directory; nvim-tree's
+-- defaults leave both as plain cursor motions
 local function nvim_tree_on_attach(bufnr)
   local api = require('nvim-tree.api')
   api.map.on_attach.default(bufnr)
