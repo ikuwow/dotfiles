@@ -68,7 +68,7 @@ render() {
   label="#{=/$w/…:#{E:@tab_label}}"
   # The shown tab's label stays a format, so it follows its pane live. A
   # hidden tab sits on a gray ground, so its edges show where a label with
-  # spaces ends
+  # spaces ends, and the gap keeps two gray grounds from running together
   while read -r p _; do
     i=$((i + 1))
     if [ "$i" -gt 1 ]; then

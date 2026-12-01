@@ -15,10 +15,10 @@ Claude Code pane shown in the window.
 
 A pane can hold several tabs, one shown at a time, such as further
 shells or Claude Code sessions in the right pane that `ide` opens. In
-the window `ide` opens, every pane's top border lists its tabs, with
-the shown tab in reverse video and each hidden tab on a gray ground,
-and a pane without tabs shows itself as
-tab 1; a Claude Code tab is labeled with its session title. Another
+the window `ide` opens, every pane's top border lists its tabs, the
+shown tab in reverse video and each hidden tab on a gray ground. A pane
+without tabs shows itself as tab 1; a Claude Code tab is labeled with
+its session title. Another
 window shows the list once `pane-border-status` is set on it.
 
 | Keys | Action |
