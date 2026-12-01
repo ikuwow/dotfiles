@@ -58,20 +58,21 @@ render() {
     return 0
   fi
   # The border draws after 2 columns of line. Each tab gets an even share of
-  # the rest, less the 4 columns of " N:" and the trailing space, and one
-  # more for the "…" a cut label ends with
-  w=$((($(info "$shown" '#{pane_width}') - 2) / n - 5))
+  # the rest, less 6 columns: " N:", the trailing space, the "…" a cut label
+  # ends with, and the gap after it
+  w=$((($(info "$shown" '#{pane_width}') - 2) / n - 6))
   if [ "$w" -lt 3 ]; then
     w=3
   fi
   label="#{=/$w/…:#{E:@tab_label}}"
-  # The shown tab's label stays a format, so it follows its pane live
+  # The shown tab's label stays a format, so it follows its pane live. Gray
+  # shows where a hidden label with spaces starts and ends
   while read -r p _; do
     i=$((i + 1))
     if [ "$p" = "$shown" ]; then
-      list="$list#[reverse] $i:$label #[noreverse]"
+      list="$list#[reverse] $i:$label #[noreverse] "
     else
-      list="$list $i:$(info "$p" "$label" | sed 's/#/##/g') "
+      list="$list#[bg=colour238,fg=colour252] $i:$(info "$p" "$label" | sed 's/#/##/g') #[default] "
     fi
   done < <(members "$group")
   tmux set-option -p -t "$shown" @tab_list "$list"
