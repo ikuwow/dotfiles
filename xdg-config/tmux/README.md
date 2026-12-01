@@ -19,10 +19,7 @@ the window `ide` opens, every pane's top border lists its tabs, the
 shown tab in reverse video and each hidden tab on a gray ground. A pane
 without tabs shows itself as tab 1; a Claude Code tab is labeled with
 its session title. Another window shows the list once
-`pane-border-status` is set on it. The options `@tab_hidden_style` and
-`@tab_gap` in `tmux.conf` set a hidden tab's style and the text between
-two tabs, and `tmux set -g` on either shows at the border's next
-redraw.
+`pane-border-status` is set on it.
 
 | Keys | Action |
 | --- | --- |

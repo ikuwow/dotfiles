@@ -45,7 +45,7 @@ swap_in() {
 }
 
 render() {
-  local group shown list='' i=0 p label n w g
+  local group shown list='' i=0 p label n w
   group="$(info "$1" '#{@tab_group}')"
   [ -n "$group" ] || return 0
   shown="$(members "$group" | awk -v s="$store" '$2 != s { print $1; exit }')"
@@ -57,28 +57,22 @@ render() {
       ';' set-option -pu -t "$shown" remain-on-exit
     return 0
   fi
-  # The border draws after 2 columns of line, and @tab_gap parts each tab
-  # from the next. Each tab gets an even share of the rest, less the 4
-  # columns of " N:" and the trailing space, and one more for the "…" a
-  # cut label ends with
-  g="$(info "$shown" '#{w:@tab_gap}')"
-  w=$((($(info "$shown" '#{pane_width}') - 2 - (n - 1) * g) / n - 5))
+  # The border draws after 2 columns of line. Each tab gets an even share of
+  # the rest, less 6 columns: " N:", the trailing space, the "…" a cut label
+  # ends with, and the gap before the next tab
+  w=$((($(info "$shown" '#{pane_width}') - 2) / n - 6))
   if [ "$w" -lt 3 ]; then
     w=3
   fi
   label="#{=/$w/…:#{E:@tab_label}}"
-  # The shown tab's label stays a format, so it follows its pane live. The
-  # list names @tab_hidden_style and @tab_gap rather than their values, so
-  # a change to either shows at the border's next redraw
+  # The shown tab's label stays a format, so it follows its pane live. A
+  # hidden tab sits on a gray ground, so a label with spaces shows its ends
   while read -r p _; do
     i=$((i + 1))
-    if [ "$i" -gt 1 ]; then
-      list="$list#{@tab_gap}"
-    fi
     if [ "$p" = "$shown" ]; then
-      list="$list#[reverse] $i:$label #[noreverse]"
+      list="$list#[reverse] $i:$label #[noreverse] "
     else
-      list="$list#[#{@tab_hidden_style}] $i:$(info "$p" "$label" | sed 's/#/##/g') #[default]"
+      list="$list#[bg=colour238,fg=colour252] $i:$(info "$p" "$label" | sed 's/#/##/g') #[default] "
     fi
   done < <(members "$group")
   tmux set-option -p -t "$shown" @tab_list "$list"
