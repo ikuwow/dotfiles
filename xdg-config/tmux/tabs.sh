@@ -59,14 +59,14 @@ render() {
   fi
   # The border draws after 2 columns of line. Each tab gets an even share of
   # the rest, less 6 columns: " N:", the trailing space, the "…" a cut label
-  # ends with, and the gap before the next tab
+  # ends with, and the gap after it
   w=$((($(info "$shown" '#{pane_width}') - 2) / n - 6))
   if [ "$w" -lt 3 ]; then
     w=3
   fi
   label="#{=/$w/…:#{E:@tab_label}}"
-  # The shown tab's label stays a format, so it follows its pane live. A
-  # hidden tab sits on a gray ground, so a label with spaces shows its ends
+  # The shown tab's label stays a format, so it follows its pane live. Gray
+  # shows where a hidden label with spaces starts and ends
   while read -r p _; do
     i=$((i + 1))
     if [ "$p" = "$shown" ]; then
