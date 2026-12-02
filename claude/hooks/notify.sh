@@ -6,7 +6,11 @@
 # focuses that tab; the OSC 777 sequence goes to the client's tty,
 # bypassing tmux. Ghostty shows nothing for the focused surface, so then a
 # pane on screen gets only the sound, and a hidden pane gets noti, as other
-# terminals do. Claude Code's own notification is off
+# terminals do. A session run in a Ghostty tab outside tmux goes through
+# Ghostty whenever the tty of Claude Code itself is found, since noti
+# shows as Script Editor; its tab's focus cannot be read, so while Ghostty
+# is the frontmost app the sound plays as well, which a banner for
+# another tab may double. Claude Code's own notification is off
 # (preferredNotifChannel) so the two do not stack.
 #
 # The body says what the notification is about, read from the transcript:
@@ -85,11 +89,32 @@ summarize_last_message() {
   head -n 1 <<<"$summary"
 }
 
+# Hooks run detached from the terminal (ps shows their tty as ??), so the
+# tty is that of the nearest process up the tree holding one, Claude Code
+# itself.
+claude_tty() {
+  local pid=$$ tty
+  while [ "$pid" -gt 1 ]; do
+    tty=$(ps -o tty= -p "$pid" | tr -d ' ')
+    if [ -n "$tty" ] && [ "$tty" != '??' ]; then
+      echo "/dev/$tty"
+      return 0
+    fi
+    pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+  done
+}
+
 # A tab parked by xdg-config/tmux/tabs.sh sits in tabs-store, so its
 # session is the one showing a tab of the same group.
 ghostty_client() {
-  local s group
+  local s group tty
   if [ -z "${TMUX_PANE:-}" ]; then
+    if [ "${TERM_PROGRAM:-}" = ghostty ]; then
+      tty=$(claude_tty)
+      if [ -n "$tty" ]; then
+        echo "$tty unknown"
+      fi
+    fi
     return 0
   fi
   s=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}')
@@ -108,7 +133,15 @@ ghostty_client() {
     awk '$1 == "xterm-ghostty" { print $2, $3; exit }'
 }
 
+ghostty_frontmost() {
+  lsappinfo info -only bundleid "$(lsappinfo front)" | grep -q '"com.mitchellh.ghostty"'
+}
+
 pane_hidden() {
+  if [ -z "${TMUX_PANE:-}" ]; then
+    echo 0
+    return 0
+  fi
   tmux display-message -p -t "$TMUX_PANE" \
     '#{?#{==:#{session_name},tabs-store},1,#{?window_active,#{?window_zoomed_flag,#{?pane_active,0,1},0},1}}'
 }
@@ -153,6 +186,9 @@ if [ -n "$tty" ] && [ -w "$tty" ] && [ "$focused" = 0 ]; then
     title="$mark $kind"
   fi
   printf '\033]777;notify;%s;%s\007' "$(osc_field <<<"$title")" "$(osc_field <<<"$body")" >"$tty"
+  if [ "$flags" = unknown ] && ghostty_frontmost; then
+    afplay "/System/Library/Sounds/$sound.aiff"
+  fi
 elif [ "$focused" = 1 ] && [ "$(pane_hidden || true)" = 0 ]; then
   afplay "/System/Library/Sounds/$sound.aiff"
 elif command -v noti >/dev/null; then
