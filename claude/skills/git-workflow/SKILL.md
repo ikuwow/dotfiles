@@ -61,20 +61,17 @@ flowchart LR
       on the restart, which the Watch step's exit conditions act on
     - Four pauses keep the watch running, since the run goes on
       reacting to the PR's events during them: the Finalize step's
-      hand-off for the ready flip, its hold on an open point, the
-      fix-push cap's wait, and a human-authored event surfaced under
+      wait for the user's ready flip on a fork PR, its hold on an open
+      point, the fix-push cap's wait, and a human-authored event surfaced under
       [pr-reaction.md](pr-reaction.md)
   - A small diff, a documentation-only change, and personal-project
     scope are signals for weighing a finding within a step; whether
     the step runs is not a judgment they reach
   - Flipping the PR from draft to ready for review is the agent's
-    action at the end of the Finalize step, since by then every check
-    has passed and the PR reaches reviewers without a turn spent asking
-    for the flip
-    - The flip stays with the user while the Finalize step holds the PR
-      in draft on an open point, and for a PR whose head branch is in a
-      fork, since marking that PR ready asks another project's
-      maintainers for review before the user has looked at it
+    action at the end of the Finalize step, in the cases its hand-off
+    item names, since by then the Check and review step's exit
+    conditions hold and the PR reaches reviewers without a turn spent
+    asking for the flip
 - Never create or edit files on the default branch. Always move into the
   worktree (or feature branch) first. Creating files before branching
   leads to redundant copy-and-delete work.
@@ -379,10 +376,12 @@ Bring the PR into a state where a human reviewer can act on it:
      the user's answer settles it or the user sends the PR to review as
      it stands, run this item again
    - When the PR's head branch is in a fork
-     (`gh pr view <PR number> --json isCrossRepository` is true), surface
-     this step's completion, before handing control back, so the user
-     can decide whether to mark the PR ready for review, and run
-     `gh pr ready` only when the user asks for it
+     (`gh pr view <PR number> -R <owner>/<repo> --json isCrossRepository`
+     is true), surface this step's completion, before handing control
+     back, so the user can decide whether to mark the PR ready for
+     review, and run `gh pr ready` only when the user asks for it, since
+     the base repository can belong to another project, whose
+     maintainers would then review it before the user has looked at it
    - Otherwise run `gh pr ready <PR number>` in a later tool call, then
      continue into the Watch step
      - A flip before the watch's `WATCHING` line may not report as
