@@ -243,11 +243,35 @@ if ok then
   })
 end
 
+-- l opens the node under the cursor and h closes a directory; nvim-tree's
+-- defaults leave both as plain cursor motions
+local function nvim_tree_on_attach(bufnr)
+  local api = require('nvim-tree.api')
+  api.map.on_attach.default(bufnr)
+  local function opts(desc)
+    return { desc = 'nvim-tree: ' .. desc, buffer = bufnr, noremap = true, silent = true, nowait = true }
+  end
+  -- open.edit on the root line moves the tree root and the cwd up a level
+  vim.keymap.set('n', 'l', function()
+    local node = api.tree.get_node_under_cursor()
+    if node and node.parent then
+      api.node.open.edit()
+    end
+  end, opts('Open'))
+  vim.keymap.set('n', 'h', api.node.navigate.parent_close, opts('Close Directory'))
+  -- H, M, and L stay Vim's jumps to the top, middle, and bottom of the
+  -- window, over the tree's filter and group toggles
+  for _, key in ipairs({ 'H', 'M', 'L' }) do
+    vim.keymap.del('n', key, { buffer = bufnr })
+  end
+end
+
 local ok_tree, nvim_tree = pcall(require, 'nvim-tree')
 -- A second setup() closes the tree in every tab, and saving this file or
 -- the vimrc sources this file again, so setup runs once per session
 if ok_tree and vim.g.NvimTreeSetup ~= 1 then
   nvim_tree.setup({
+    on_attach = nvim_tree_on_attach,
     filters = { git_ignored = false },
     renderer = {
       indent_markers = { enable = true, icons = { item = '├' } },
@@ -287,6 +311,20 @@ vim.api.nvim_create_autocmd('QuitPre', {
       for _, win in ipairs(trees) do
         vim.api.nvim_win_close(win, true)
       end
+    end
+  end,
+})
+-- The tree shows its selection as the highlighted cursor line, so the cursor
+-- is hidden in normal mode there; a cursor highlight with blend=100 makes
+-- the TUI hide it (:help tui-cursor-shape)
+vim.api.nvim_set_hl(0, 'NvimTreeHiddenCursor', { blend = 100, nocombine = true })
+vim.api.nvim_create_autocmd('BufEnter', {
+  group = vim.api.nvim_create_augroup('nvim-tree-hidden-cursor', { clear = true }),
+  callback = function()
+    if vim.bo.filetype == 'NvimTree' then
+      vim.opt.guicursor:append('n:NvimTreeHiddenCursor')
+    else
+      vim.opt.guicursor:remove('n:NvimTreeHiddenCursor')
     end
   end,
 })
