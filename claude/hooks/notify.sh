@@ -6,10 +6,12 @@
 # focuses that tab; the OSC 777 sequence goes to the client's tty,
 # bypassing tmux. Ghostty shows nothing for the focused surface, so then a
 # pane on screen gets only the sound, and a hidden pane gets noti, as other
-# terminals do. A session run in a Ghostty tab outside tmux always goes
-# through Ghostty, written to the tty of Claude Code itself, since its
-# focus cannot be read and noti shows as Script Editor. Claude Code's own
-# notification is off (preferredNotifChannel) so the two do not stack.
+# terminals do. A session run in a Ghostty tab outside tmux goes through
+# Ghostty whenever the tty of Claude Code itself is found, since noti
+# shows as Script Editor; its tab's focus cannot be read, so while Ghostty
+# is the frontmost app the sound plays as well, which a banner for
+# another tab may double. Claude Code's own notification is off
+# (preferredNotifChannel) so the two do not stack.
 #
 # The body says what the notification is about, read from the transcript:
 # the pending tool call for permission_prompt, and a summary of Claude's
@@ -87,8 +89,9 @@ summarize_last_message() {
   head -n 1 <<<"$summary"
 }
 
-# Hooks run detached from the terminal, so the tty is that of the nearest
-# ancestor holding one, Claude Code itself.
+# Hooks run detached from the terminal (ps shows their tty as ??), so the
+# tty is that of the nearest process up the tree holding one, Claude Code
+# itself.
 claude_tty() {
   local pid=$$ tty
   while [ "$pid" -gt 1 ]; do
@@ -128,6 +131,10 @@ ghostty_client() {
   fi
   tmux list-clients -t "=$s" -F '#{client_termname} #{client_tty} #{client_flags}' |
     awk '$1 == "xterm-ghostty" { print $2, $3; exit }'
+}
+
+ghostty_frontmost() {
+  lsappinfo info -only bundleid "$(lsappinfo front)" | grep -q '"com.mitchellh.ghostty"'
 }
 
 pane_hidden() {
@@ -179,6 +186,9 @@ if [ -n "$tty" ] && [ -w "$tty" ] && [ "$focused" = 0 ]; then
     title="$mark $kind"
   fi
   printf '\033]777;notify;%s;%s\007' "$(osc_field <<<"$title")" "$(osc_field <<<"$body")" >"$tty"
+  if [ "$flags" = unknown ] && ghostty_frontmost; then
+    afplay "/System/Library/Sounds/$sound.aiff"
+  fi
 elif [ "$focused" = 1 ] && [ "$(pane_hidden || true)" = 0 ]; then
   afplay "/System/Library/Sounds/$sound.aiff"
 elif command -v noti >/dev/null; then
