@@ -9,7 +9,9 @@ description: Operating rules for running AWS CLI commands and proposing AWS oper
 
 - AWS CLIを実行する際は `AWS_PROFILE=<profile> aws ...` の形式で環境変数をコマンドの先頭に付与する
     - settings.jsonのallow pattern（`Bash(AWS_PROFILE=stg-ro aws *)` 等）はこの形に一致するため
-- 使用するprofileは必ずユーザーに確認してから実行する
+- `-ro` で終わるread-only profileはそのまま使う（`-ro` は変更系のAPIを持たないprofileに付ける名前で、取り違えてもリソースを変更しないため）
+- それ以外のprofileは、実行前にユーザーに確認する
+- 「本番profileで課金や書き込みを伴う操作」節の操作は、read-only profileでも同節の確認を経る
 
 ## 本番profileで課金や書き込みを伴う操作
 
