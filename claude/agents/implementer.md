@@ -98,6 +98,10 @@ commit is a coherent, self-contained step (one behavior, one refactor, one fix),
 following the project's commit conventions as defined in its CLAUDE.md or
 contributing docs. The parent reviews your commits.
 
+Stage each commit by naming its files, `git add <path>...`, since `git add -A`
+and `git add .` also pick up changes this work did not make, and the user's
+settings deny both.
+
 # Progress reports
 
 Send one line to `main` with SendMessage at each of these points, then keep
