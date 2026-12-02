@@ -6,8 +6,10 @@
 # focuses that tab; the OSC 777 sequence goes to the client's tty,
 # bypassing tmux. Ghostty shows nothing for the focused surface, so then a
 # pane on screen gets only the sound, and a hidden pane gets noti, as other
-# terminals do. Claude Code's own notification is off
-# (preferredNotifChannel) so the two do not stack.
+# terminals do. A session run in a Ghostty tab outside tmux always goes
+# through Ghostty, written to the tty of Claude Code itself, since its
+# focus cannot be read and noti shows as Script Editor. Claude Code's own
+# notification is off (preferredNotifChannel) so the two do not stack.
 #
 # The body says what the notification is about, read from the transcript:
 # the pending tool call for permission_prompt, and a summary of Claude's
@@ -85,11 +87,31 @@ summarize_last_message() {
   head -n 1 <<<"$summary"
 }
 
+# Hooks run detached from the terminal, so the tty is that of the nearest
+# ancestor holding one, Claude Code itself.
+claude_tty() {
+  local pid=$$ tty
+  while [ "$pid" -gt 1 ]; do
+    tty=$(ps -o tty= -p "$pid" | tr -d ' ')
+    if [ -n "$tty" ] && [ "$tty" != '??' ]; then
+      echo "/dev/$tty"
+      return 0
+    fi
+    pid=$(ps -o ppid= -p "$pid" | tr -d ' ')
+  done
+}
+
 # A tab parked by xdg-config/tmux/tabs.sh sits in tabs-store, so its
 # session is the one showing a tab of the same group.
 ghostty_client() {
-  local s group
+  local s group tty
   if [ -z "${TMUX_PANE:-}" ]; then
+    if [ "${TERM_PROGRAM:-}" = ghostty ]; then
+      tty=$(claude_tty)
+      if [ -n "$tty" ]; then
+        echo "$tty unknown"
+      fi
+    fi
     return 0
   fi
   s=$(tmux display-message -p -t "$TMUX_PANE" '#{session_name}')
@@ -109,6 +131,10 @@ ghostty_client() {
 }
 
 pane_hidden() {
+  if [ -z "${TMUX_PANE:-}" ]; then
+    echo 0
+    return 0
+  fi
   tmux display-message -p -t "$TMUX_PANE" \
     '#{?#{==:#{session_name},tabs-store},1,#{?window_active,#{?window_zoomed_flag,#{?pane_active,0,1},0},1}}'
 }
