@@ -5,7 +5,6 @@ tap "ikuwow/ikuwow-sshrc", trusted: true
 tap "Songmu/tap", trusted: true
 tap "fujiwara/tap", trusted: true
 tap "kayac/tap", trusted: true
-tap "keidarcy/tap", trusted: true
 tap "oven-sh/bun", trusted: true
 tap "configcat/tap", trusted: true
 tap "pipe-cd/tap", trusted: true
