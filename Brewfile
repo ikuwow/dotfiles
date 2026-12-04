@@ -213,4 +213,5 @@ mas "Xcode", id: 497799835
 mas "Apple Configurator", id: 1037126344
 mas "Wappalyzer", id: 1520333300
 mas "Center", id: 1332483673
+mas "Foodnoms", id: 1479461686
 # TODO: Add Save to Reader (ReadWise)
