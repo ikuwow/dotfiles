@@ -117,6 +117,7 @@ brew "direnv"
 brew "ansible"
 brew "ipv6toolkit"
 brew "yt-dlp"
+brew "ffmpeg" # yt-dlp merges separate best video and audio streams with it
 brew "hyperfine"
 brew "gopls"
 brew "golangci-lint"
