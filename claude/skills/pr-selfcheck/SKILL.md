@@ -42,26 +42,36 @@ Perform a self-review of the specified PR to catch issues before a human reviewe
    and a change already merged there reads as text the diff did not add
 1. Invoke the `pr-issue-writing` skill to load the five properties
    the PR body is judged against
-1. For each URL found in the PR body, read it through the first source
-   below that returns its content, and compare that content against
-   what the body cites the URL for. A Fix only when the content
-   contradicts the citation
-   - A github.com URL: `gh` (`gh issue view`, `gh pr view`,
-     `gh api`), which reads a private repository with the user's
-     authentication
+1. For each URL the PR body cites for a claim, read it through the
+   sources below in order until one returns its content, and compare
+   that content against the claim. A Fix only when the content
+   contradicts the citation. A link that supports no claim, such as an
+   attribution footer, takes no read
+   - A GitHub URL (github.com, gist.github.com,
+     raw.githubusercontent.com): `gh`, which reads a private
+     repository with the user's authentication
    - A URL of a product that a connected MCP server reads (Notion,
      Slack, Datadog, Figma, etc.): that server
-   - Any other URL: WebFetch, which reads without the user's sign-ins
-   - A URL whose WebFetch read returns an authentication error, a login
-     page, or a notice to enable JavaScript: Chrome, through the Claude
-     in Chrome tools, reading with `get_page_text` or `read_page` and
-     clicking, filling, or running nothing on the page, since every
-     action there runs as the user's own account
-   - The URL is unverifiable when no source returns comparable content:
-     a network error, a timeout, a 429 or 5xx, a page that stays gated
-     in Chrome, a session without the Claude in Chrome tools, or a
-     permission denial on any source, a domain `WebFetch` is denied
-     included, which no other source retries
+   - Any URL the sources above leave without its content: WebFetch
+     - WebFetch reads without the user's sign-ins, so a correct link to
+       a private page answers with a 401, 403, or 404 or a login page,
+       which is no evidence that the link is broken
+   - A URL WebFetch leaves without usable content (an authentication
+     error, a 401, 403, or 404, a redirect to a sign-in host, a login
+     page, or a notice to enable JavaScript): Chrome, through the
+     Claude in Chrome tools, limited to reading with `get_page_text` or
+     `read_page`, since every action on the page runs as the user's own
+     account
+   - A permission denial on any source, a domain `WebFetch` is denied
+     included, ends the reading of that URL, since reading it through
+     the next source would route around the denial
+   - The URL is unverifiable when its reading ends without comparable
+     content: a network error, a timeout, a 429 or 5xx, a login page or
+     CAPTCHA in Chrome, a session without the Claude in Chrome tools,
+     or a permission denial
+     - Record a login page or CAPTCHA in Chrome as unverifiable without
+       asking the user to sign in, since the check runs in the
+       background while the user works
 1. Walk the five properties one at a time, in the order the
    `pr-issue-writing` skill states them, judging the PR against that
    property's rules and the severity table below
