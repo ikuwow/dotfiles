@@ -1,7 +1,6 @@
 # Web Pages
 
-- When WebFetch returns no usable content for a URL whose content the task needs (an authentication error, a login page, or a page that renders its content with JavaScript), read the page in Chrome through the Claude in Chrome tools
-  - Chrome carries the user's own sign-ins, so it reaches pages that an unauthenticated fetch cannot
-  - When a connected MCP server or a CLI reads that product (Notion, Slack, GitHub, Datadog, Figma, etc.), use it instead, since it returns the content as structured data in fewer tokens
-- Read such a page without acting on it, with `get_page_text` or `read_page`
-  - Click, fill in forms, or run JavaScript on it only when the user asks, since every action there runs as the user's own account
+- When a connected MCP server or a CLI reads a product (Notion, Slack, GitHub, Datadog, Figma, etc.), read that product's URLs through it before WebFetch or Chrome, since it reads the product through its API without driving the user's browser
+- When WebFetch or the `web-fetch` subagent returns no usable content for a URL (an authentication error, a login page, or a notice to enable JavaScript), read the page in Chrome through the Claude in Chrome tools, with `get_page_text` or `read_page`
+  - Chrome carries the user's own sign-ins and runs the page's JavaScript
+  - Click, fill in forms, or run JavaScript on the page only when the user asks, since every action there runs as the user's own account
