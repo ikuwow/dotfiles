@@ -47,8 +47,8 @@ Perform a self-review of the specified PR to catch issues before a human reviewe
    comparable content makes the URL unverifiable — a network error, a
    timeout, a permission denial, an auth-gated response (a correct
    link to a private page can answer with 401, 403, 404, or a login
-   page when read without the user's sign-ins), a 429 or 5xx all land
-   here. A Fix only when the content read contradicts the citation
+   page when read without the user's sign-ins), and a 429 or 5xx all
+   land here. A Fix only when the content read contradicts the citation
 1. Walk the five properties one at a time, in the order the
    `pr-issue-writing` skill states them, judging the PR against that
    property's rules and the severity table below
