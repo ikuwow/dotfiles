@@ -42,15 +42,13 @@ Perform a self-review of the specified PR to catch issues before a human reviewe
    and a change already merged there reads as text the diff did not add
 1. Invoke the `pr-issue-writing` skill to load the five properties
    the PR body is judged against
-1. For each URL found in the PR body, fetch it with WebFetch and
-   compare what comes back against what the body cites the URL for. A
-   fetch that returns no comparable content makes the URL unverifiable
-   — a network error, a timeout, a permission denial, any auth-gated
-   response (WebFetch is unauthenticated, so a correct link to a
-   private repository, issue, or dashboard answers with 404, 403, 401,
-   or a login page), a 429 or 5xx, and a domain `WebFetch` is denied
-   all land here. A Fix only when fetched content contradicts the
-   citation
+1. For each URL the PR body cites for a claim, read it and compare
+   what comes back against the claim. A read that returns no
+   comparable content makes the URL unverifiable — a network error, a
+   timeout, a permission denial, an auth-gated response (a correct
+   link to a private page can answer with 401, 403, 404, or a login
+   page when read without the user's sign-ins), and a 429 or 5xx all
+   land here. A Fix only when the content read contradicts the citation
 1. Walk the five properties one at a time, in the order the
    `pr-issue-writing` skill states them, judging the PR against that
    property's rules and the severity table below
