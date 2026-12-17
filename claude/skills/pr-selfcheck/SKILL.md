@@ -42,15 +42,26 @@ Perform a self-review of the specified PR to catch issues before a human reviewe
    and a change already merged there reads as text the diff did not add
 1. Invoke the `pr-issue-writing` skill to load the five properties
    the PR body is judged against
-1. For each URL found in the PR body, fetch it with WebFetch and
-   compare what comes back against what the body cites the URL for. A
-   fetch that returns no comparable content makes the URL unverifiable
-   — a network error, a timeout, a permission denial, any auth-gated
-   response (WebFetch is unauthenticated, so a correct link to a
-   private repository, issue, or dashboard answers with 404, 403, 401,
-   or a login page), a 429 or 5xx, and a domain `WebFetch` is denied
-   all land here. A Fix only when fetched content contradicts the
-   citation
+1. For each URL found in the PR body, read it through the first source
+   below that returns its content, and compare that content against
+   what the body cites the URL for. A Fix only when the content
+   contradicts the citation
+   - A github.com URL: `gh` (`gh issue view`, `gh pr view`,
+     `gh api`), which reads a private repository with the user's
+     authentication
+   - A URL of a product that a connected MCP server reads (Notion,
+     Slack, Datadog, Figma, etc.): that server
+   - Any other URL: WebFetch, which reads without the user's sign-ins
+   - A URL whose WebFetch read returns an authentication error, a login
+     page, or a notice to enable JavaScript: Chrome, through the Claude
+     in Chrome tools, reading with `get_page_text` or `read_page` and
+     clicking, filling, or running nothing on the page, since every
+     action there runs as the user's own account
+   - The URL is unverifiable when no source returns comparable content:
+     a network error, a timeout, a 429 or 5xx, a page that stays gated
+     in Chrome, a session without the Claude in Chrome tools, or a
+     permission denial on any source, a domain `WebFetch` is denied
+     included, which no other source retries
 1. Walk the five properties one at a time, in the order the
    `pr-issue-writing` skill states them, judging the PR against that
    property's rules and the severity table below
