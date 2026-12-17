@@ -42,43 +42,13 @@ Perform a self-review of the specified PR to catch issues before a human reviewe
    and a change already merged there reads as text the diff did not add
 1. Invoke the `pr-issue-writing` skill to load the five properties
    the PR body is judged against
-1. For each URL the PR body cites for a claim, read it through the
-   sources below in order until one returns its content, and compare
-   that content against the claim. A Fix only when the content
-   contradicts the citation. A link that supports no claim, such as an
-   attribution footer, takes no read
-   - A GitHub URL (github.com, gist.github.com,
-     raw.githubusercontent.com): `gh`, which reads a private
-     repository with the user's authentication
-   - A URL of a product that a connected MCP server reads (Notion,
-     Slack, Datadog, Figma, etc.): that server
-   - Any URL the sources above leave without its content: WebFetch, or
-     the `web-fetch` subagent when WebFetch is not among the tools
-     - WebFetch reads without the user's sign-ins, so a correct link to
-       a private page answers with a 401, 403, or 404 or a login page,
-       which is no evidence that the link is broken
-   - A URL WebFetch leaves without usable content, such as an
-     authentication error, a 401, 403, or 404, a redirect to a sign-in
-     host, a login page, a notice to enable JavaScript, or a 5xx:
-     Chrome, through the Claude in Chrome tools loaded with ToolSearch,
-     opening the URL in a new tab and reading it with `get_page_text`
-     or `read_page`
-     - Click, type, or run JavaScript on the page only when the user
-       asks, since every action on the page runs as the user's own
-       account
-   - A permission denial on any source, a domain `WebFetch` is denied
-     included, ends the reading of that URL, since reading it through
-     the next source would route around the denial
-     - A denial whose message names the condition for issuing the call
-       again is retried under that condition, since the message itself
-       permits it
-   - The URL is unverifiable when its reading ends without comparable
-     content: the last source it reaches fails, as Chrome does at a
-     login page, a CAPTCHA, or a 5xx; ToolSearch finds no Claude in
-     Chrome tools; or a permission denial ends it
-     - Leave a Chrome login page or CAPTCHA as it is and move on to the
-       next URL, since the check runs in the background while the user
-       works
+1. For each URL the PR body cites for a claim, read it and compare
+   what comes back against the claim. A read that returns no
+   comparable content makes the URL unverifiable — a network error, a
+   timeout, a permission denial, an auth-gated response (a correct
+   link to a private page can answer with 401, 403, 404, or a login
+   page when read without the user's sign-ins), a 429 or 5xx all land
+   here. A Fix only when the content read contradicts the citation
 1. Walk the five properties one at a time, in the order the
    `pr-issue-writing` skill states them, judging the PR against that
    property's rules and the severity table below
