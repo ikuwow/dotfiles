@@ -97,3 +97,5 @@ end)
 hhkbUsbWatcher:start()
 
 applyHHKBKeyMapping()
+
+require("space_click")
