@@ -1,10 +1,10 @@
--- Clicking while control, shift and command are held, with no other modifier,
--- moves one Space through Mission Control's "Move left/right a space"
+-- Clicking while control and command are held, with no other modifier, moves
+-- one Space through Mission Control's "Move left/right a space"
 -- shortcuts: a left click sends control-left and a right click sends
 -- control-right. The whole click, including its drags and release, is deleted,
 -- so no app sees it and no control-click becomes a secondary click.
 
-local SPACE_CLICK_MODS = { "cmd", "ctrl", "shift" }
+local SPACE_CLICK_MODS = { "cmd", "ctrl" }
 local SPACE_KEY_MODS = { "ctrl" }
 
 local swallowingButton = { left = false, right = false }
