@@ -102,8 +102,8 @@ applyHHKBKeyMapping()
 -- moves one Space through Mission Control's "Move left/right a space"
 -- shortcuts: a left click sends control-left and a right click sends
 -- control-right. The whole click, including its drags and release, is deleted,
--- so no app sees it and no control-click becomes a secondary click. This
--- section shares no state or watcher with the others.
+-- so no app sees it and no control-click becomes a secondary click. The section
+-- keeps its own tap and wake watcher, so removing it touches no other section.
 
 local SPACE_CLICK_MODS = { "cmd", "ctrl", "shift" }
 local SPACE_KEY_MODS = { "ctrl" }
