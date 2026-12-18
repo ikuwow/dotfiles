@@ -38,7 +38,7 @@ local function onSpaceClick(event)
 end
 
 -- require keeps the returned table in package.loaded, so the watchers it holds
--- are never collected, which would run their __gc and stop them.
+-- outlive this chunk. Collecting one runs its __gc, which stops it.
 local M = {}
 
 M.tap = hs.eventtap.new({
