@@ -44,11 +44,17 @@ reader can follow the reasoning paragraph by paragraph.
 - Introduce a new term by naming what it applies to, then what it does
   or what it changes, and give the definition after that. A definition
   offered first has nothing for the reader to attach it to
+- Before drafting, state in one sentence what the reader is to know or
+  do after reading, and cut the material that neither supports nor
+  bounds it, keeping what the document's own rules require
+  - Text built from what the writer knows covers everything and buries
+    the point
 - Run the argument in one direction. State the conclusion once, after
   the objections it rests on are handled, so the reader never meets it
   twice with different support
-  - Where the document's own guidelines put the conclusion first, it
-    goes first and is not restated once the objections are handled
+  - Where the document's own guidelines put the conclusion first, or
+    the text reports results or status, the conclusion goes first and
+    is not restated once the objections are handled
 - Where the text rejects a reading or an alternative, give the reason it
   fails in the same place, and put the rejected design in the
   conditional. An unbuilt alternative in the present tense reads as a
