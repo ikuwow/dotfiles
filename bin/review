@@ -1,0 +1,74 @@
+#!/bin/bash
+
+# Open the code review dashboard: a tmux session with gh-dash on the left
+# and Claude Code's agent view on the right, after starting a background
+# Claude Code session that runs the pr-review skill on each pull request
+# awaiting my review
+# Usage: review
+#
+# Each pull request gets one session, named <owner>/<repo>#<number> and
+# started in the repository's ghq clone. A pull request whose session the
+# agent view still lists is skipped, so running review again starts
+# sessions only for requests that arrived since; deleting a session in
+# the agent view lets the next run start it over.
+
+set -eu
+
+if [ $# -ne 0 ]; then
+  echo "Usage: review" >&2
+  exit 1
+fi
+
+name=review
+
+# The review-requested query of the pr-review skill's queue, which leaves
+# out my own pull requests since pr-selfcheck covers those
+queue="$(gh search prs --review-requested=@me --state=open --limit 100 \
+  --json repository,number,url --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.url)"' -- -author:@me)"
+started="$(claude agents --json --all | jq -r '.[].name // empty')"
+
+# The queue comes in on fd 3, leaving stdin on the terminal for the
+# workspace trust dialog that claude --bg shows in a clone not yet trusted
+while read -r repo number url <&3; do
+  if [ -z "$repo" ] || grep -qxF "$repo#$number" <<<"$started"; then
+    continue
+  fi
+  clone="$(ghq list -p -e "$repo")"
+  if [ -z "$clone" ]; then
+    echo "Skipping $repo#$number: no ghq clone of $repo; run: ghq get $repo" >&2
+    continue
+  fi
+  echo "Starting the review of $repo#$number" >&2
+  # The session starts with nobody watching, so the prompt restates the
+  # skill's rule that every post to the pull request is mine to make
+  (cd "$clone" && claude --bg --name "$repo#$number" \
+    "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。" >/dev/null)
+done 3<<<"$queue"
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+  # The session starts at the size of the terminal it opens in, because
+  # tmux spreads a later change in window width evenly across the panes
+  # instead of keeping the split
+  if [ -n "${TMUX:-}" ]; then
+    width="$(tmux display-message -p '#{client_width}')"
+    height="$(tmux display-message -p '#{client_height}')"
+  else
+    size="$(stty size </dev/tty)"
+    height="${size% *}"
+    width="${size#* }"
+  fi
+
+  # Start each program from a shell, so its pane keeps a shell after the
+  # program exits. The agent view lists only sessions started under the
+  # ghq root, which leaves out work in other directories
+  dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -x "$width" -y "$height")"
+  tmux send-keys -t "$dash_pane" 'gh dash' Enter
+  agents_pane="$(tmux split-window -h -l 55% -P -F '#{pane_id}' -t "$dash_pane")"
+  tmux send-keys -t "$agents_pane" "claude agents --cwd $(printf '%q' "$(ghq root)")" Enter
+fi
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$name"
+else
+  tmux attach-session -t "=$name"
+fi

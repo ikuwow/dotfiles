@@ -69,7 +69,7 @@ gh search prs --mentions=@me --state=open --sort updated --limit 100 --json repo
 1. PR の URL を最初に出す
     - ユーザーが並行して PR を開いて読み始められるため
 1. 本文とメタデータを取得し、作者がユーザー自身でないことを確認する
-    - `gh pr view <number> -R <owner>/<repo> --json author,title,body,baseRefName,url,reviewDecision,comments,closingIssuesReferences`
+    - `gh pr view <number> -R <owner>/<repo> --json author,title,body,baseRefName,headRefOid,url,reviewDecision,comments,closingIssuesReferences`
     - `author.login` を `gh api user --jq .login` と比べ、ユーザー自身の PR なら、この skill の手順ではなく pr-selfcheck を使う
 1. レビューの状態と議論の経緯を要約する
     - レビューとインラインのスレッド: `gh pr-review review view -R <owner>/<repo> <number>`
@@ -87,7 +87,8 @@ gh search prs --mentions=@me --state=open --sort updated --limit 100 --json repo
     - リトライ回数、タイムアウト、バッチサイズ等の数値が一致しているか
 1. diff を読み、気になる箇所を挙げる
     - 行番号はソースファイル上の行番号で示し、追加行と変更行は head 側、削除行は base 側の番号を使う（diff 出力上の行番号はユーザーがエディタで辿れないため）
-    - PR ブランチのファイル全体を読む時は、`ghq list -p -e <owner>/<repo>` でローカルの clone を探し、`git -C <clone> fetch origin pull/<number>/head` の後に `git -C <clone> show FETCH_HEAD:<path>` で読む
+    - PR ブランチのファイル全体を読む時は、`ghq list -p -e <owner>/<repo>` でローカルの clone を探し、`git -C <clone> fetch origin pull/<number>/head` の後に `git -C <clone> show <headRefOid>:<path>` で読む
+        - 同じ clone で別の PR のレビューが並行して走ると、`FETCH_HEAD` は後から fetch した PR のものに上書きされるため
     - clone が無い時は `gh pr diff <number> -R <owner>/<repo>` の範囲で読む
 1. Revert の Revert（再適用）の PR では、元の PR の diff と比べる
     - 差分があれば（feature flag の除去など）、その差分を論点にする

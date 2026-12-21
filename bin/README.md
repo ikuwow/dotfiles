@@ -14,5 +14,6 @@ Custom executable scripts deployed to `~/bin/` via symlinks.
 | `git-cleanup-branches` | Delete local branches whose content the default branch holds (merged, squash-merged) with their worktrees, remove clean detached worktrees, list worktrees with submodules for removal by hand, and prune stale worktree entries |
 | `git-worktree-create` | Create a git worktree under `.worktrees/`. Defaults to branching from `origin/<default>`; pass a second argument to override the base |
 | `pipectlx` | PipeCD CLI wrapper that auto-injects API key and server address from config |
+| `review` | Open the code review dashboard, a tmux session with gh-dash and Claude Code's agent view side by side, after starting a background session that runs the `pr-review` skill on each pull request awaiting my review in its ghq clone |
 | `ssm` | Start an AWS SSM session by instance ID or Name tag |
 | `vssh` | SSH into a Vagrant machine using sshrc with auto-generated ssh-config |
