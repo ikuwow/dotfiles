@@ -12,17 +12,20 @@
 # started with the pr-review skill, so the conversation opens on its
 # verdict and main points. An index file per pull request under
 # $XDG_STATE_HOME/pr-review-sessions/<owner>/<repo>/<number> records the
-# session ID and the head commit the session last read; delete it to
-# start the pull request over.
+# session ID and the head commit the session was last asked to read;
+# delete it to start the pull request over.
 #
-# review <PR> resumes the recorded session, first asking it to read the
+# review <PR> resumes the recorded session, asking it first to read any
 # commits pushed since, and otherwise starts the session in the terminal.
 #
 # --prefetch pre-reads each open pull request that requests my review,
-# one at a time, since pr-review reads files through the clone's shared
-# FETCH_HEAD. Nobody watches these runs, so they run in dontAsk mode with
-# the settings below, which deny the commands that write to GitHub or
-# the clone, including ones claude/settings.json allows.
+# and refreshes those with commits pushed since their last run, one at a
+# time, since pr-review reads files through the clone's shared
+# FETCH_HEAD. Nobody watches these runs, so they run in dontAsk mode,
+# which denies whatever no allow rule covers. The settings below allow
+# the reads pr-review needs beyond claude/settings.json, and deny the
+# GitHub writes and the merge, push, and worktree changes that
+# claude/settings.json allows, since its allow rules still apply.
 
 set -eu
 
@@ -33,7 +36,7 @@ state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/pr-review-sessions"
 
 prefetch_settings='{"permissions": {
   "allow": [
-    "Bash(gh api user)", "Bash(gh api user *)",
+    "Bash(gh api user)", "Bash(gh api user --jq *)",
     "Bash(git fetch origin pull/*)", "Bash(git -C * fetch origin pull/*)",
     "Bash(git show *)", "Bash(git -C * show *)"
   ],
@@ -45,12 +48,18 @@ prefetch_settings='{"permissions": {
     "Bash(gh pr-review review create *)", "Bash(gh pr-review review submit *)",
     "Bash(gh issue create *)", "Bash(gh issue edit *)", "Bash(gh issue comment *)",
     "Bash(gh sub-issue add *)", "Bash(gh sub-issue remove *)",
+    "Bash(gh api -X *)", "Bash(gh api * -X *)",
+    "Bash(gh api --method *)", "Bash(gh api * --method *)",
+    "Bash(gh api -f *)", "Bash(gh api * -f *)",
+    "Bash(gh api -F *)", "Bash(gh api * -F *)",
+    "Bash(gh api --field *)", "Bash(gh api * --field *)",
+    "Bash(gh api --raw-field *)", "Bash(gh api * --raw-field *)",
+    "Bash(gh api --input *)", "Bash(gh api * --input *)",
     "Bash(git merge *)", "Bash(git push)", "Bash(git push *)",
-    "Bash(git worktree remove *)", "Bash(ghq get *)"
+    "Bash(git-worktree-create *)", "Bash(git worktree remove *)", "Bash(ghq get *)"
   ]
 }}'
 
-# The prompt that has a session read the commits pushed since $1
 refresh_prompt() {
   echo "この PR に新しい commit が入った（$1 以降）。追加分を読み、approve できそうかと主な論点を更新して。"
 }
@@ -76,14 +85,12 @@ clone_of() {
   echo "$clone"
 }
 
-# Print "<url> <head commit>" of PR $2 of repository $1
 pr_head() {
   gh pr view "$2" -R "$1" --json url,headRefOid --jq '"\(.url) \(.headRefOid)"'
 }
 
-# Pre-read or refresh PR $2 of repository $1 without a terminal
 prefetch_one() {
-  local repo="$1" number="$2" index clone pr url head session_id read_head out
+  local repo="$1" number="$2" index clone pr url head session_id read_head out denials
   index="$state_dir/$repo/$number"
   clone="$(clone_of "$repo")" || return 1
   pr="$(pr_head "$repo" "$number")" || return 1
@@ -94,23 +101,31 @@ prefetch_one() {
       return 0
     fi
     echo "Refreshing $repo#$number" >&2
+    # </dev/null: claude -p reads piped stdin into its prompt, which here
+    # would be the rest of the queue
     out="$(cd "$clone" && claude -p --resume "$session_id" "$(refresh_prompt "$read_head")" \
-      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json)"
+      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json </dev/null)"
   else
     echo "Pre-reading $repo#$number" >&2
     out="$(cd "$clone" && claude -p "/pr-review $url" --name "$repo#$number" \
-      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json)"
+      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json </dev/null)"
   fi
   if [ "$(jq -r .is_error <<<"$out")" != false ]; then
     echo "Error: the run for $repo#$number failed: $(jq -r .result <<<"$out")" >&2
     return 1
   fi
+  # A denied call still ends the run as a success, so the pre-read may
+  # rest on less than the whole PR
+  denials="$(jq -r '.permission_denials[]? | .tool_input.command // .tool_name' <<<"$out")"
+  if [ -n "$denials" ]; then
+    printf 'Warning: the run for %s#%s had these calls denied:\n%s\n' "$repo" "$number" "$denials" >&2
+  fi
   mkdir -p "$(dirname "$index")"
   echo "$(jq -r .session_id <<<"$out") $head" >"$index"
 }
 
-# Print "<owner>/<repo> <number> <title>" for each open PR that requests
-# my review
+# The review-requested query of the pr-review skill's queue, which leaves
+# out my own pull requests since pr-selfcheck covers those
 queue() {
   gh search prs --review-requested=@me --state=open --limit 100 \
     --json repository,number,title --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.title)"' -- -author:@me
@@ -128,7 +143,6 @@ prefetch() {
   return "$failed"
 }
 
-# Open the session of PR $2 of repository $1 in this terminal
 open_session() {
   local repo="$1" number="$2" index clone pr url head session_id read_head mode
   index="$state_dir/$repo/$number"
@@ -137,10 +151,13 @@ open_session() {
   read -r url head <<<"$pr"
   mkdir -p "$(dirname "$index")"
   cd "$clone"
+  # The index is written once claude exits with status 0, so a claude
+  # that fails before the session starts leaves nothing to resume
   if [ ! -s "$index" ]; then
     session_id="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+    claude --session-id "$session_id" --name "$repo#$number" "/pr-review $url"
     echo "$session_id $head" >"$index"
-    exec claude --session-id "$session_id" --name "$repo#$number" "/pr-review $url"
+    return
   fi
   read -r session_id read_head <"$index"
   # Resuming restores the session's own permission mode, which is
@@ -149,8 +166,8 @@ open_session() {
   if [ "$read_head" = "$head" ]; then
     exec claude --resume "$session_id" --permission-mode "$mode"
   fi
+  claude --resume "$session_id" --permission-mode "$mode" "$(refresh_prompt "$read_head")"
   echo "$session_id $head" >"$index"
-  exec claude --resume "$session_id" --permission-mode "$mode" "$(refresh_prompt "$read_head")"
 }
 
 if [ $# -gt 1 ]; then
@@ -159,9 +176,11 @@ if [ $# -gt 1 ]; then
 fi
 
 if [ $# -eq 0 ]; then
-  pick="$(queue | fzf --prompt 'review> ')"
+  list="$(queue)"
+  pick="$(fzf --prompt 'review> ' <<<"$list")"
   read -r repo number _ <<<"$pick"
   open_session "$repo" "$number"
+  exit
 fi
 
 case "$1" in

@@ -45,8 +45,8 @@ keybindings:
     - key: D
       name: hunk diff
       command: gh pr diff --repo {{.RepoName}} {{.PrNumber}} | hunk patch -
-    # Open the PR's pre-read Claude Code session (bin/review), starting
-    # one when none exists
+    # Open the PR's Claude Code session through bin/review; unlike `D`
+    # it needs the repository's ghq clone
     - key: E
       name: claude review
       command: review {{.RepoName}}#{{.PrNumber}}
