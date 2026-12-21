@@ -4,7 +4,9 @@
 # review: every interval, start a session for each pull request in the
 # queue that has no session named <owner>/<repo>#<number>. Each session
 # runs the pr-review skill on Sonnet in the root of the repository's ghq
-# clone. The review dashboard (review) runs this in its poll window.
+# clone. A session whose pull request is merged or closed is removed
+# from the agent view. The review dashboard (review) runs this in its
+# poll window.
 # Usage: review-poll [<interval-seconds>]
 
 set -eu
@@ -47,6 +49,29 @@ while true; do
         echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2
       fi
     done <<<"$queue"
+
+    # A session whose pull request left the queue stays while the pull
+    # request is open, so a review requested again continues it; once the
+    # pull request is merged or closed, the session leaves the agent view,
+    # and claude --resume in its clone still lists it. Only background
+    # sessions named <owner>/<repo>#<number> are touched
+    queued="$(while read -r repo number _; do echo "$repo#$number"; done <<<"$queue")"
+    while read -r id name; do
+      if [ -z "$id" ] || grep -qxF "$name" <<<"$queued"; then
+        continue
+      fi
+      if ! state="$(gh pr view "${name##*#}" -R "${name%#*}" --json state --jq .state </dev/null)"; then
+        echo "$(date +%H:%M) Reading the state of $name failed; checking again next round" >&2
+        continue
+      fi
+      if [ "$state" = MERGED ] || [ "$state" = CLOSED ]; then
+        if claude rm "$id" </dev/null >/dev/null; then
+          echo "$(date +%H:%M) Removed the session of $name ($state) from the agent view" >&2
+        else
+          echo "$(date +%H:%M) Removing the session of $name failed" >&2
+        fi
+      fi
+    done < <(jq -r '.[] | select(.kind == "background" and .id != null and ((.name // "") | test("^[^/ ]+/[^/ #]+#[0-9]+$"))) | "\(.id) \(.name)"' <<<"$agents")
   else
     echo "$(date +%H:%M) Listing the queue or the sessions failed; retrying in ${interval}s" >&2
   fi
