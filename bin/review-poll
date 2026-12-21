@@ -2,10 +2,9 @@
 
 # Keep one background Claude Code session per pull request awaiting my
 # review: every interval, start a session for each pull request in the
-# queue whose name <owner>/<repo>#<number> no session listed by
-# claude agents --json --all carries. Each session runs the pr-review skill on Sonnet in the root
-# of the repository's ghq clone. The review dashboard (review) runs this
-# in its poll window.
+# queue that has no session named <owner>/<repo>#<number>. Each session
+# runs the pr-review skill on Sonnet in the root of the repository's ghq
+# clone. The review dashboard (review) runs this in its poll window.
 # Usage: review-poll [<interval-seconds>]
 
 set -eu
@@ -19,8 +18,9 @@ interval="${1:-300}"
 while true; do
   # The review-requested query of the pr-review skill's queue, which
   # leaves out my own pull requests since pr-selfcheck covers those. A
-  # round whose listing fails starts nothing, since an empty list of
-  # sessions would start a second session for every pull request
+  # round whose queue or session listing fails starts nothing, since an
+  # empty list of sessions would start a second session for every pull
+  # request
   if queue="$(gh search prs --review-requested=@me --state=open --limit 100 \
     --json repository,number,url --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.url)"' -- -author:@me)" &&
     agents="$(claude agents --json --all)" &&
@@ -37,8 +37,11 @@ while true; do
       echo "$(date +%H:%M) Starting the pre-read of $repo#$number" >&2
       # No one watches this start, so stdin reads from /dev/null and
       # timeout cuts off a start that waits on a dialog, such as workspace
-      # trust in a new clone, and it is reported. The prompt restates the skill's rule that every
-      # post to the pull request is mine to make
+      # trust in a new clone, and it is reported
+      #
+      # The prompt restates the skill's rule that every post to the pull
+      # request is mine to make, since a session nobody watches cannot ask
+      # me before posting as the skill has it do
       if ! (cd "$clone" && timeout 60 claude --bg --model sonnet --name "$repo#$number" \
         "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。" </dev/null); then
         echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2

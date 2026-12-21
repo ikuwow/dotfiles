@@ -30,16 +30,18 @@ if ! tmux has-session -t "=$name" 2>/dev/null; then
   fi
 
   # gh-dash and review-poll start from a shell, so their panes keep a
-  # shell after they exit. The agent view lists only background sessions
-  # started under the ghq root, where review-poll starts every session
+  # shell after they exit
   dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -x "$width" -y "$height")"
   tmux send-keys -t "$dash_pane" 'gh dash' Enter
   # review-open replaces what the right pane runs, and finds it through
-  # @review_pane. The pane keeps its place after its program exits, so
-  # remain-on-exit is set before the agent view starts in it
+  # @review_pane. remain-on-exit keeps the pane, and so that id, after its
+  # program exits; it is set before the agent view starts, so an
+  # immediate exit cannot close the pane
   agents_pane="$(tmux split-window -h -l 55% -P -F '#{pane_id}' -t "$dash_pane")"
   tmux set-option -p -t "$agents_pane" remain-on-exit on
   tmux set-option -t "=$name:" @review_pane "$agents_pane"
+  # The agent view lists only background sessions started under the ghq
+  # root, where review-poll and review-open start every session
   tmux respawn-pane -k -t "$agents_pane" claude agents --cwd "$(ghq root)"
   poll_pane="$(tmux new-window -d -P -F '#{pane_id}' -n poll -t "=$name:")"
   tmux send-keys -t "$poll_pane" 'review-poll' Enter

@@ -7,9 +7,10 @@
 # - A background session that is not working (pre-read done, failed, or
 #   waiting on me) is stopped if still alive and resumed on Opus, since
 #   only a resume in the foreground applies --model
-#   - A session moved to the background with ← has a new session ID with
-#     no transcript yet, so its resume fails, and the stopped session is
-#     attached instead, which keeps the --model opus it was resumed with
+#   - A session resumed in the pane and then moved to the background with
+#     ← has a new session ID with no transcript yet, so its resume fails,
+#     and the stopped session is attached instead, which keeps the
+#     --model opus of that earlier resume
 # - A background session still working is attached as it is: a pre-read
 #   on Sonnet, or a session moved with ← whose monitor keeps it working
 # - A pull request without a session gets a background session started
@@ -22,11 +23,11 @@
 set -eu
 # gh-dash may not show a command's output, so failures also go to the
 # tmux status line
-trap 'tmux display-message "review-open: failed at line $LINENO" 2>/dev/null' ERR
+trap 'tmux display-message -d 5000 "review-open: failed at line $LINENO" 2>/dev/null' ERR
 
 fail() {
   echo "review-open: $1" >&2
-  tmux display-message "review-open: $1" 2>/dev/null || true
+  tmux display-message -d 5000 "review-open: $1" 2>/dev/null || true
   exit 1
 }
 
@@ -65,8 +66,8 @@ no_post="PR へのコメント・レビュー・返信の投稿はしないで�
 if [ -z "$session" ]; then
   started="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$name" "/pr-review $url $no_post" </dev/null)" ||
     fail "starting a session for $name failed; run claude once in $clone to answer any dialog"
-  # claude --bg prints "backgrounded · <id> · <name>" first
-  id="$(awk 'NR == 1 { print $3 }' <<<"$started")"
+  # claude --bg prints "backgrounded · <id> · <name>"
+  id="$(awk '$1 == "backgrounded" { print $3; exit }' <<<"$started")"
   if [ -z "$id" ]; then
     fail "no session id in the output of claude --bg for $name"
   fi
@@ -111,14 +112,15 @@ fi
 # shellcheck disable=SC2016
 tmux respawn-pane -k -t "$pane" -c "$clone" \
   bash -c 'root="$1"; fallback="$2"; shift 2
-    if ! "$@"; then
+    "$@" || {
+      rc=$?
       if [ -n "$fallback" ]; then
-        tmux display-message "review-open: resume failed; attaching $fallback on its saved model"
-        claude attach "$fallback" || tmux display-message "review-open: attaching $fallback failed"
+        tmux display-message -d 5000 "review-open: claude exited with status $rc; attaching $fallback on its saved model"
+        claude attach "$fallback" || tmux display-message -d 5000 "review-open: attaching $fallback failed"
       else
-        tmux display-message "review-open: claude exited with an error"
+        tmux display-message -d 5000 "review-open: claude exited with status $rc"
       fi
-    fi
+    }
     exec claude agents --cwd "$root"' \
   review-open "$(ghq root)" "${fallback:-}" "${cmd[@]}"
 tmux select-pane -t "$pane"
