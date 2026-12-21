@@ -47,6 +47,9 @@ keybindings:
       command: gh pr diff --repo {{.RepoName}} {{.PrNumber}} | hunk patch -
     # Open the PR's Claude Code session in the review dashboard's right
     # pane (bin/review-open); needs the dashboard (bin/review) to be open.
+    # gh-dash gives up its screen until a command returns, so tmux runs
+    # review-open in the background, which reports failures on the tmux
+    # status line itself.
     - key: O
       name: open review session
-      command: review-open {{.RepoName}} {{.PrNumber}}
+      command: 'tmux run-shell -b "review-open {{.RepoName}} {{.PrNumber}} >/dev/null 2>&1 || true"'
