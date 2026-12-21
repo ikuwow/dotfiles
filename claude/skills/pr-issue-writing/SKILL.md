@@ -128,8 +128,7 @@ checked.
 
 Check the drafted title and body claim by claim before they are sent or
 shown in chat, since an inference written as a sourced fact reaches the
-reader unchecked. On an edit, and on each revision of a draft already
-shown in chat, review only the claims the edit or revision adds or
+reader unchecked. On an edit, review only the claims the draft adds or
 changes.
 
 1. List each claim in the assistant message, including those in
