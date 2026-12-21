@@ -40,6 +40,12 @@ number="$2"
 name="$repo#$number"
 url="https://github.com/$repo/pull/$number"
 
+tmux display-message -d 5000 "review-open: opening $name"
+# gh-dash returns at once from each press, so runs from repeated presses
+# wait for each other here instead of racing on the right pane
+tmux wait-for -L review-open
+trap 'tmux wait-for -U review-open' EXIT
+
 pane="$(tmux show-options -t '=review:' -qv @review_pane 2>/dev/null)" || true
 if [ -z "$pane" ]; then
   fail "the review dashboard is not open; run: review"
