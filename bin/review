@@ -1,0 +1,179 @@
+#!/bin/bash
+
+# Open the Claude Code session that has pre-read a pull request awaiting
+# my review, or pre-read every such pull request ahead of time
+# Usage: review [<PR URL | owner/repo#number>]
+#        review --prefetch
+#
+# Without an argument, pick the pull request with fzf from those that
+# request my review.
+#
+# One session per pull request, run in the repository's ghq clone and
+# started with the pr-review skill, so the conversation opens on its
+# verdict and main points. An index file per pull request under
+# $XDG_STATE_HOME/pr-review-sessions/<owner>/<repo>/<number> records the
+# session ID and the head commit the session last read; delete it to
+# start the pull request over.
+#
+# review <PR> resumes the recorded session, first asking it to read the
+# commits pushed since, and otherwise starts the session in the terminal.
+#
+# --prefetch pre-reads each open pull request that requests my review,
+# one at a time, since pr-review reads files through the clone's shared
+# FETCH_HEAD. Nobody watches these runs, so they run in dontAsk mode with
+# the settings below, which deny the commands that write to GitHub or
+# the clone, including ones claude/settings.json allows.
+
+set -eu
+
+usage="Usage: review [<PR URL | owner/repo#number>]
+       review --prefetch"
+
+state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/pr-review-sessions"
+
+prefetch_settings='{"permissions": {
+  "allow": [
+    "Bash(gh api user)", "Bash(gh api user *)",
+    "Bash(git fetch origin pull/*)", "Bash(git -C * fetch origin pull/*)",
+    "Bash(git show *)", "Bash(git -C * show *)"
+  ],
+  "deny": [
+    "Bash(gh pr create *)", "Bash(gh pr edit *)", "Bash(gh pr comment *)",
+    "Bash(gh pr review *)", "Bash(gh pr merge *)", "Bash(gh pr close *)",
+    "Bash(gh pr ready *)", "Bash(gh pr checkout *)", "Bash(gh pr update-branch *)",
+    "Bash(gh pr-review comments *)", "Bash(gh pr-review threads resolve *)",
+    "Bash(gh pr-review review create *)", "Bash(gh pr-review review submit *)",
+    "Bash(gh issue create *)", "Bash(gh issue edit *)", "Bash(gh issue comment *)",
+    "Bash(gh sub-issue add *)", "Bash(gh sub-issue remove *)",
+    "Bash(git merge *)", "Bash(git push)", "Bash(git push *)",
+    "Bash(git worktree remove *)", "Bash(ghq get *)"
+  ]
+}}'
+
+# The prompt that has a session read the commits pushed since $1
+refresh_prompt() {
+  echo "この PR に新しい commit が入った（$1 以降）。追加分を読み、approve できそうかと主な論点を更新して。"
+}
+
+# Print "<owner>/<repo> <number>" for a PR URL or owner/repo#number
+parse_pr() {
+  local ref="${1#https://github.com/}"
+  if [[ "$ref" =~ ^([^/]+/[^/#]+)/pull/([0-9]+) ]] || [[ "$ref" =~ ^([^/]+/[^/#]+)#([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+  else
+    echo "Error: not a pull request: $1" >&2
+    return 1
+  fi
+}
+
+clone_of() {
+  local clone
+  clone="$(ghq list -p -e "$1")"
+  if [ -z "$clone" ]; then
+    echo "Error: no ghq clone of $1; run: ghq get $1" >&2
+    return 1
+  fi
+  echo "$clone"
+}
+
+# Print "<url> <head commit>" of PR $2 of repository $1
+pr_head() {
+  gh pr view "$2" -R "$1" --json url,headRefOid --jq '"\(.url) \(.headRefOid)"'
+}
+
+# Pre-read or refresh PR $2 of repository $1 without a terminal
+prefetch_one() {
+  local repo="$1" number="$2" index clone pr url head session_id read_head out
+  index="$state_dir/$repo/$number"
+  clone="$(clone_of "$repo")" || return 1
+  pr="$(pr_head "$repo" "$number")" || return 1
+  read -r url head <<<"$pr"
+  if [ -s "$index" ]; then
+    read -r session_id read_head <"$index"
+    if [ "$read_head" = "$head" ]; then
+      return 0
+    fi
+    echo "Refreshing $repo#$number" >&2
+    out="$(cd "$clone" && claude -p --resume "$session_id" "$(refresh_prompt "$read_head")" \
+      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json)"
+  else
+    echo "Pre-reading $repo#$number" >&2
+    out="$(cd "$clone" && claude -p "/pr-review $url" --name "$repo#$number" \
+      --permission-mode dontAsk --settings "$prefetch_settings" --output-format json)"
+  fi
+  if [ "$(jq -r .is_error <<<"$out")" != false ]; then
+    echo "Error: the run for $repo#$number failed: $(jq -r .result <<<"$out")" >&2
+    return 1
+  fi
+  mkdir -p "$(dirname "$index")"
+  echo "$(jq -r .session_id <<<"$out") $head" >"$index"
+}
+
+# Print "<owner>/<repo> <number> <title>" for each open PR that requests
+# my review
+queue() {
+  gh search prs --review-requested=@me --state=open --limit 100 \
+    --json repository,number,title --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.title)"' -- -author:@me
+}
+
+prefetch() {
+  local list repo number _ failed=0
+  list="$(queue)"
+  while read -r repo number _; do
+    if [ -z "$repo" ]; then
+      continue
+    fi
+    prefetch_one "$repo" "$number" || failed=1
+  done <<<"$list"
+  return "$failed"
+}
+
+# Open the session of PR $2 of repository $1 in this terminal
+open_session() {
+  local repo="$1" number="$2" index clone pr url head session_id read_head mode
+  index="$state_dir/$repo/$number"
+  clone="$(clone_of "$repo")"
+  pr="$(pr_head "$repo" "$number")"
+  read -r url head <<<"$pr"
+  mkdir -p "$(dirname "$index")"
+  cd "$clone"
+  if [ ! -s "$index" ]; then
+    session_id="$(uuidgen | tr '[:upper:]' '[:lower:]')"
+    echo "$session_id $head" >"$index"
+    exec claude --session-id "$session_id" --name "$repo#$number" "/pr-review $url"
+  fi
+  read -r session_id read_head <"$index"
+  # Resuming restores the session's own permission mode, which is
+  # dontAsk for a prefetched one, so start in the usual default instead
+  mode="$(jq -r '.permissions.defaultMode // "default"' ~/.claude/settings.json)"
+  if [ "$read_head" = "$head" ]; then
+    exec claude --resume "$session_id" --permission-mode "$mode"
+  fi
+  echo "$session_id $head" >"$index"
+  exec claude --resume "$session_id" --permission-mode "$mode" "$(refresh_prompt "$read_head")"
+}
+
+if [ $# -gt 1 ]; then
+  echo "$usage" >&2
+  exit 1
+fi
+
+if [ $# -eq 0 ]; then
+  pick="$(queue | fzf --prompt 'review> ')"
+  read -r repo number _ <<<"$pick"
+  open_session "$repo" "$number"
+fi
+
+case "$1" in
+  --prefetch)
+    prefetch
+    ;;
+  -h | --help)
+    echo "$usage"
+    ;;
+  *)
+    pr="$(parse_pr "$1")"
+    read -r repo number <<<"$pr"
+    open_session "$repo" "$number"
+    ;;
+esac
