@@ -4,23 +4,28 @@
 # right pane and move the focus there. gh-dash calls this from a key.
 # Usage: review-open <owner>/<repo> <number>
 #
-# - A session that has finished its pre-read is stopped and resumed on
-#   Opus, since only a resume in the foreground applies --model; a resume
-#   with --bg keeps the saved model and starts a copy instead
+# - A background session that is not working (pre-read done, failed, or
+#   waiting on me) is stopped if still alive and resumed on Opus, since
+#   only a resume in the foreground applies --model
 #   - A session moved to the background with ← has a new session ID with
-#     no transcript yet, so its resume fails, and it is attached instead;
-#     it keeps the --model opus of the conversation it came from
-# - A pre-read still running is attached as it is, on Sonnet
-# - A pull request without a session gets one started here, on Opus
-# - When that session's conversation ends, or it moves to the background
-#   with ← on an empty prompt, the pane shows the agent view again
+#     no transcript yet, so its resume fails, and the stopped session is
+#     attached instead, which keeps the --model opus it was resumed with
+# - A background session still working is attached as it is: a pre-read
+#   on Sonnet, or a session moved with ← whose monitor keeps it working
+# - A pull request without a session gets a background session started
+#   here on Opus and attached, so like a pre-read it stays listed under
+#   its name after the conversation in the pane ends
+# - In every case, when the conversation in the pane ends, or it moves to
+#   the background with ← on an empty prompt, the pane shows the agent
+#   view again
 
 set -eu
+# gh-dash may not show a command's output, so failures also go to the
+# tmux status line
+trap 'tmux display-message "review-open: failed at line $LINENO" 2>/dev/null' ERR
 
 fail() {
   echo "review-open: $1" >&2
-  # gh-dash may not show a command's output, so the message also goes to
-  # the tmux status line
   tmux display-message "review-open: $1" 2>/dev/null || true
   exit 1
 }
@@ -58,7 +63,14 @@ done
 session="$(jq -c --arg name "$name" '[.[] | select(.name == $name)] | max_by(.startedAt) // empty' <<<"$agents")"
 no_post="PR へのコメント・レビュー・返信の投稿はしないで。"
 if [ -z "$session" ]; then
-  cmd=(claude --model opus --name "$name" "/pr-review $url $no_post")
+  started="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$name" "/pr-review $url $no_post" </dev/null)" ||
+    fail "starting a session for $name failed; run claude once in $clone to answer any dialog"
+  # claude --bg prints "backgrounded · <id> · <name>" first
+  id="$(awk 'NR == 1 { print $3 }' <<<"$started")"
+  if [ -z "$id" ]; then
+    fail "no session id in the output of claude --bg for $name"
+  fi
+  cmd=(claude attach "$id")
 else
   kind="$(jq -r .kind <<<"$session")"
   state="$(jq -r '.state // empty' <<<"$session")"
@@ -74,10 +86,11 @@ else
     fi
     if [ "$(jq -r '.pid // empty' <<<"$session")" != "" ]; then
       claude stop "$id" >/dev/null
-      # claude stop returns before the process exits, and a resume while
-      # it still runs starts a copy of the session
+      # claude stop returns before the process exits, and a resume with
+      # --model of a session still running exits without opening it
       for _ in $(seq 20); do
-        pid="$(claude agents --json --all | jq -r --arg id "$id" '.[] | select(.id == $id) | .pid // empty')"
+        now="$(claude agents --json --all)"
+        pid="$(jq -r --arg id "$id" '.[] | select(.id == $id) | .pid // empty' <<<"$now")"
         if [ -z "$pid" ]; then
           break
         fi
@@ -93,11 +106,19 @@ else
 fi
 
 # The arguments go to bash as they are, without a second round of quoting.
-# An attach given as the fallback runs when the first command fails
+# The attach of the fallback opens the session on the model it was saved
+# with, which can be the pre-read's Sonnet, so it is announced
 # shellcheck disable=SC2016
 tmux respawn-pane -k -t "$pane" -c "$clone" \
   bash -c 'root="$1"; fallback="$2"; shift 2
-    if ! "$@" && [ -n "$fallback" ]; then claude attach "$fallback"; fi
+    if ! "$@"; then
+      if [ -n "$fallback" ]; then
+        tmux display-message "review-open: resume failed; attaching $fallback on its saved model"
+        claude attach "$fallback" || tmux display-message "review-open: attaching $fallback failed"
+      else
+        tmux display-message "review-open: claude exited with an error"
+      fi
+    fi
     exec claude agents --cwd "$root"' \
   review-open "$(ghq root)" "${fallback:-}" "${cmd[@]}"
 tmux select-pane -t "$pane"

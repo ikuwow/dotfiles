@@ -19,7 +19,7 @@ name=review
 if ! tmux has-session -t "=$name" 2>/dev/null; then
   # The session starts at the size of the terminal it opens in, because
   # tmux spreads a later change in window width evenly across the panes
-  # instead of keeping the split
+  # instead of keeping their proportions
   if [ -n "${TMUX:-}" ]; then
     width="$(tmux display-message -p '#{client_width}')"
     height="$(tmux display-message -p '#{client_height}')"
@@ -30,17 +30,18 @@ if ! tmux has-session -t "=$name" 2>/dev/null; then
   fi
 
   # gh-dash and review-poll start from a shell, so their panes keep a
-  # shell after they exit. The agent view lists only sessions started
-  # under the ghq root, where review-poll starts every session
+  # shell after they exit. The agent view lists only background sessions
+  # started under the ghq root, where review-poll starts every session
   dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -x "$width" -y "$height")"
   tmux send-keys -t "$dash_pane" 'gh dash' Enter
-  agents_pane="$(tmux split-window -h -l 55% -P -F '#{pane_id}' -t "$dash_pane" \
-    claude agents --cwd "$(ghq root)")"
-  # review-open replaces what this pane runs, and finds it through this
-  # option; a pane whose program exited stays for review-open to reuse
-  tmux set-option -t "=$name:" @review_pane "$agents_pane"
+  # review-open replaces what the right pane runs, and finds it through
+  # @review_pane. The pane keeps its place after its program exits, so
+  # remain-on-exit is set before the agent view starts in it
+  agents_pane="$(tmux split-window -h -l 55% -P -F '#{pane_id}' -t "$dash_pane")"
   tmux set-option -p -t "$agents_pane" remain-on-exit on
-  poll_pane="$(tmux new-window -d -P -F '#{pane_id}' -n poll -t "=$name")"
+  tmux set-option -t "=$name:" @review_pane "$agents_pane"
+  tmux respawn-pane -k -t "$agents_pane" claude agents --cwd "$(ghq root)"
+  poll_pane="$(tmux new-window -d -P -F '#{pane_id}' -n poll -t "=$name:")"
   tmux send-keys -t "$poll_pane" 'review-poll' Enter
   tmux select-pane -t "$dash_pane"
 fi
