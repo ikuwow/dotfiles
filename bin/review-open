@@ -16,9 +16,11 @@
 # - A pull request without a session gets a background session started
 #   here on Opus and attached, so like a pre-read it stays listed under
 #   its name after the conversation in the pane ends
-# - In every case, when the conversation in the pane ends, or it moves to
-#   the background with ← on an empty prompt, the pane shows the agent
-#   view again
+# - In every case, when the conversation in the pane ends, as /exit ends
+#   it, the pane shows the agent view again, and the session stays listed
+#   so the next press resumes the same transcript; ← on an empty prompt
+#   also brings back the agent view, by moving the conversation to the
+#   background under a new session ID
 
 set -eu
 # gh-dash may not show a command's output, so failures also go to the
@@ -63,7 +65,7 @@ agents="$(claude agents --json --all)"
 pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}')"
 for pid in $(jq -r '.[] | select(.kind == "interactive" and .pid != null) | .pid' <<<"$agents"); do
   if [ "$pid" = "$pane_pid" ] || [ "$(ps -o ppid= -p "$pid" | tr -d ' ')" = "$pane_pid" ]; then
-    fail "a conversation is open in the right pane; press ← on its empty prompt first"
+    fail "a conversation is open in the right pane; end it with /exit first"
   fi
 done
 
