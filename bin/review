@@ -1,0 +1,52 @@
+#!/bin/bash
+
+# Open the code review dashboard: a tmux session with gh-dash on the left
+# and Claude Code's agent view on the right, plus a window running
+# review-poll, which keeps one pre-read session per pull request awaiting
+# my review. In gh-dash, the key bound to review-open opens the selected
+# pull request's session in the right pane.
+# Usage: review
+
+set -eu
+
+if [ $# -ne 0 ]; then
+  echo "Usage: review" >&2
+  exit 1
+fi
+
+name=review
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+  # The session starts at the size of the terminal it opens in, because
+  # tmux spreads a later change in window width evenly across the panes
+  # instead of keeping the split
+  if [ -n "${TMUX:-}" ]; then
+    width="$(tmux display-message -p '#{client_width}')"
+    height="$(tmux display-message -p '#{client_height}')"
+  else
+    size="$(stty size </dev/tty)"
+    height="${size% *}"
+    width="${size#* }"
+  fi
+
+  # gh-dash and review-poll start from a shell, so their panes keep a
+  # shell after they exit. The agent view lists only sessions started
+  # under the ghq root, where review-poll starts every session
+  dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -x "$width" -y "$height")"
+  tmux send-keys -t "$dash_pane" 'gh dash' Enter
+  agents_pane="$(tmux split-window -h -l 55% -P -F '#{pane_id}' -t "$dash_pane" \
+    claude agents --cwd "$(ghq root)")"
+  # review-open replaces what this pane runs, and finds it through this
+  # option; a pane whose program exited stays for review-open to reuse
+  tmux set-option -t "=$name:" @review_pane "$agents_pane"
+  tmux set-option -p -t "$agents_pane" remain-on-exit on
+  poll_pane="$(tmux new-window -d -P -F '#{pane_id}' -n poll -t "=$name")"
+  tmux send-keys -t "$poll_pane" 'review-poll' Enter
+  tmux select-pane -t "$dash_pane"
+fi
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$name"
+else
+  tmux attach-session -t "=$name"
+fi

@@ -45,3 +45,8 @@ keybindings:
     - key: D
       name: hunk diff
       command: gh pr diff --repo {{.RepoName}} {{.PrNumber}} | hunk patch -
+    # Open the PR's Claude Code session in the review dashboard's right
+    # pane (bin/review-open); works only inside the dashboard (bin/review).
+    - key: O
+      name: open review session
+      command: review-open {{.RepoName}} {{.PrNumber}}
