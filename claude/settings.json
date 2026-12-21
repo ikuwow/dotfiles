@@ -528,6 +528,7 @@
       "effortLevel": "high"
     }
   },
+  "autoCompactWindow": 1000000,
   "advisorModel": "fable",
   "autoUpdatesChannel": "stable",
   "tui": "fullscreen",
