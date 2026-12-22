@@ -4,23 +4,13 @@
 # right pane and move the focus there. gh-dash calls this from a key.
 # Usage: prs-open <owner>/<repo> <number>
 #
-# - A background session that is not working (pre-read done, failed, or
-#   waiting on me) is stopped if still alive and resumed on Opus, since
-#   only a resume in the foreground applies --model
-#   - A session resumed in the pane and then moved to the background with
-#     ← has a new session ID with no transcript yet, so its resume fails,
-#     and the stopped session is attached instead, which keeps the
-#     --model opus of that earlier resume
-# - A background session still working is attached as it is: a pre-read
-#   on Sonnet, or a session moved with ← whose monitor keeps it working
+# - A background session is attached, which restarts it from its saved
+#   conversation when its process has ended
 # - A pull request without a session gets a background session started
-#   here on Opus and attached, so like a pre-read it stays listed under
-#   its name after the conversation in the pane ends
-# - In every case, when the conversation in the pane ends, as /exit ends
-#   it, the pane shows the agent view again, and the session stays listed
-#   so the next press resumes the same transcript; ← on an empty prompt
-#   also brings back the agent view, by moving the conversation to the
-#   background under a new session ID
+#   here and attached, so like a pre-read it stays listed under its name
+#   after the pane leaves it
+# - ← on an empty prompt or /exit leaves the session running in the
+#   background and shows the agent view in the pane again
 
 set -eu
 # gh-dash may not show a command's output, so failures also go to the
@@ -58,17 +48,6 @@ if [ -z "$clone" ]; then
 fi
 
 agents="$(claude agents --json --all)"
-
-# Replacing the pane's program ends a conversation open in its
-# foreground, so refuse while a session in the foreground runs there,
-# as the pane's own process or a child of the pane's shell
-pane_pid="$(tmux display-message -p -t "$pane" '#{pane_pid}')"
-for pid in $(jq -r '.[] | select(.kind == "interactive" and .pid != null) | .pid' <<<"$agents"); do
-  if [ "$pid" = "$pane_pid" ] || [ "$(ps -o ppid= -p "$pid" | tr -d ' ')" = "$pane_pid" ]; then
-    fail "a conversation is open in the right pane; end it with /exit first"
-  fi
-done
-
 session="$(jq -c --arg name "$name" '[.[] | select(.name == $name)] | max_by(.startedAt) // empty' <<<"$agents")"
 no_post="PR へのコメント・レビュー・返信の投稿はしないで。"
 if [ -z "$session" ]; then
@@ -79,56 +58,20 @@ if [ -z "$session" ]; then
   if [ -z "$id" ]; then
     fail "no session id in the output of claude --bg for $name"
   fi
-  cmd=(claude attach "$id")
 else
-  kind="$(jq -r .kind <<<"$session")"
-  state="$(jq -r '.state // empty' <<<"$session")"
-  id="$(jq -r '.id // empty' <<<"$session")"
-  session_id="$(jq -r '.sessionId // empty' <<<"$session")"
-  if [ "$kind" = interactive ]; then
+  if [ "$(jq -r .kind <<<"$session")" = interactive ]; then
     fail "$name is open in another terminal"
-  elif [ "$state" = working ]; then
-    cmd=(claude attach "$id")
-  else
-    if [ -z "$session_id" ]; then
-      fail "$name has no saved conversation to resume"
-    fi
-    if [ "$(jq -r '.pid // empty' <<<"$session")" != "" ]; then
-      claude stop "$id" >/dev/null
-      # claude stop returns before the process exits, and a resume with
-      # --model of a session still running exits without opening it
-      for _ in $(seq 20); do
-        now="$(claude agents --json --all)"
-        pid="$(jq -r --arg id "$id" '.[] | select(.id == $id) | .pid // empty' <<<"$now")"
-        if [ -z "$pid" ]; then
-          break
-        fi
-        sleep 0.5
-      done
-      if [ -n "$pid" ]; then
-        fail "$name did not stop; try again"
-      fi
-    fi
-    cmd=(claude --resume "$session_id" --model opus)
-    fallback="$id"
   fi
+  id="$(jq -r .id <<<"$session")"
 fi
 
 # The arguments go to bash as they are, without a second round of quoting.
-# The attach of the fallback opens the session on the model it was saved
-# with, which can be the pre-read's Sonnet, so it is announced
+# The agent view clears the pane, so a failed attach waits for Enter to
+# keep its error readable
 # shellcheck disable=SC2016
 tmux respawn-pane -k -t "$pane" -c "$clone" \
-  bash -c 'root="$1"; fallback="$2"; shift 2
-    "$@" || {
-      rc=$?
-      if [ -n "$fallback" ]; then
-        tmux display-message -d 5000 "prs-open: claude exited with status $rc; attaching $fallback on its saved model"
-        claude attach "$fallback" || tmux display-message -d 5000 "prs-open: attaching $fallback failed"
-      else
-        tmux display-message -d 5000 "prs-open: claude exited with status $rc"
-      fi
-    }
-    exec claude agents --cwd "$root"' \
-  prs-open "$(ghq root)" "${fallback:-}" "${cmd[@]}"
+  bash -c 'claude attach "$2" ||
+      read -r -p "claude attach exited with status $?; press Enter for the agent view "
+    exec claude agents --cwd "$1"' \
+  prs-open "$(ghq root)" "$id"
 tmux select-pane -t "$pane"
