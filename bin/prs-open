@@ -1,8 +1,8 @@
 #!/bin/bash
 
-# Open one pull request's Claude Code session in the review dashboard's
+# Open one pull request's Claude Code session in the PR dashboard's
 # right pane and move the focus there. gh-dash calls this from a key.
-# Usage: review-open <owner>/<repo> <number>
+# Usage: prs-open <owner>/<repo> <number>
 #
 # - A background session that is not working (pre-read done, failed, or
 #   waiting on me) is stopped if still alive and resumed on Opus, since
@@ -25,16 +25,16 @@
 set -eu
 # gh-dash may not show a command's output, so failures also go to the
 # tmux status line
-trap 'tmux display-message -d 5000 "review-open: failed at line $LINENO" 2>/dev/null' ERR
+trap 'tmux display-message -d 5000 "prs-open: failed at line $LINENO" 2>/dev/null' ERR
 
 fail() {
-  echo "review-open: $1" >&2
-  tmux display-message -d 5000 "review-open: $1" 2>/dev/null || true
+  echo "prs-open: $1" >&2
+  tmux display-message -d 5000 "prs-open: $1" 2>/dev/null || true
   exit 1
 }
 
 if [ $# -ne 2 ]; then
-  echo "Usage: review-open <owner>/<repo> <number>" >&2
+  echo "Usage: prs-open <owner>/<repo> <number>" >&2
   exit 1
 fi
 repo="$1"
@@ -42,15 +42,15 @@ number="$2"
 name="$repo#$number"
 url="https://github.com/$repo/pull/$number"
 
-tmux display-message -d 5000 "review-open: opening $name"
+tmux display-message -d 5000 "prs-open: opening $name"
 # gh-dash returns at once from each press, so runs from repeated presses
 # wait for each other here instead of racing on the right pane
-tmux wait-for -L review-open
-trap 'tmux wait-for -U review-open' EXIT
+tmux wait-for -L prs-open
+trap 'tmux wait-for -U prs-open' EXIT
 
-pane="$(tmux show-options -t '=review:' -qv @review_pane 2>/dev/null)" || true
+pane="$(tmux show-options -t '=prs:' -qv @agents_pane 2>/dev/null)" || true
 if [ -z "$pane" ]; then
-  fail "the review dashboard is not open; run: review"
+  fail "the PR dashboard is not open; run: prs"
 fi
 clone="$(ghq list -p -e "$repo")"
 if [ -z "$clone" ]; then
@@ -123,12 +123,12 @@ tmux respawn-pane -k -t "$pane" -c "$clone" \
     "$@" || {
       rc=$?
       if [ -n "$fallback" ]; then
-        tmux display-message -d 5000 "review-open: claude exited with status $rc; attaching $fallback on its saved model"
-        claude attach "$fallback" || tmux display-message -d 5000 "review-open: attaching $fallback failed"
+        tmux display-message -d 5000 "prs-open: claude exited with status $rc; attaching $fallback on its saved model"
+        claude attach "$fallback" || tmux display-message -d 5000 "prs-open: attaching $fallback failed"
       else
-        tmux display-message -d 5000 "review-open: claude exited with status $rc"
+        tmux display-message -d 5000 "prs-open: claude exited with status $rc"
       fi
     }
     exec claude agents --cwd "$root"' \
-  review-open "$(ghq root)" "${fallback:-}" "${cmd[@]}"
+  prs-open "$(ghq root)" "${fallback:-}" "${cmd[@]}"
 tmux select-pane -t "$pane"

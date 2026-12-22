@@ -71,6 +71,13 @@ gh search prs --mentions=@me --state=open --sort updated --limit 100 --json repo
 1. 本文とメタデータを取得し、作者がユーザー自身でないことを確認する
     - `gh pr view <number> -R <owner>/<repo> --json author,title,body,baseRefName,headRefOid,url,reviewDecision,comments,closingIssuesReferences`
     - `author.login` を `gh api user --jq .login` と比べ、ユーザー自身の PR なら、この skill の手順ではなく pr-selfcheck を使う
+1. `Skill(pr-watch:watch)` で、この PR の監視を始める
+    - 作者の返信や再依頼を、ユーザーが次に会話を開く前に要約へ反映できるため
+    - 届いた通知には「監視の通知への反応」に従って応じる
+    - 始められなかった時は、それを伝えてレビューを続ける
+    - ユーザーの発言に応じる時、この PR が open なのに `pr-watch list` に無ければ始め直す（会話を background に移すとセッション ID が変わり、監視が引き継がれないため）
+        - ユーザーが監視を止めさせた時、この会話で開始に失敗した時、`WATCH_ERROR` が2回出た時は、始め直さずに監視なしで続ける
+    - キューの次の PR に移る時は、前の PR の監視を止める（その後の返信や commit は、キューの取り直しで見つかるため）
 1. レビューの状態と議論の経緯を要約する
     - レビューとインラインのスレッド: `gh pr-review review view -R <owner>/<repo> <number>`
     - `gh pr list -R <owner>/<repo> --head <baseRefName>` で base branch を head にする open な PR があれば chain PR なので、依存先の PR の状態も確認する
@@ -93,3 +100,19 @@ gh search prs --mentions=@me --state=open --sort updated --limit 100 --json repo
 1. Revert の Revert（再適用）の PR では、元の PR の diff と比べる
     - 差分があれば（feature flag の除去など）、その差分を論点にする
 1. ユーザーがコメントや approve を投稿したら、その内容を読み、指摘の網羅度、良かった点、改善できる点をフィードバックする
+
+## 監視の通知への反応
+
+通知が届いたら PR を読み直し、approve できそうかと主な論点を更新して、変わった点を伝える。反応はここまでにする。返信はユーザーが、修正は作者が行うため。
+
+- `WATCH_ERROR` や `POLL_ERROR` など監視そのものの通知には、`pr-watch:watch` skill に従って応じる
+- 読み直しても前に読んだ内容から変わっていなければ、論点を書き直さない
+    - `WATCHING` は監視を始めた時と会話を再開した時に、変化が無くても届くため
+    - 最初の評価を出す前に届いた通知の内容は、その評価に含める
+- 読み直すたびに `headRefOid` を前に読んだ値と比べ、変わっていれば増えた変更を読んで論点に反映する
+    - pr-watch は push を通知しないため
+- `CHECK` の失敗は、approve の判断が変わる時だけ論点に挙げる
+    - CI の修正は作者が進めるため
+- 読み直してユーザー自身の新しい投稿があれば、「1件のレビューの流れ」の最後の手順で応じる（フィードバック済みの投稿を除く）
+    - 本文の無い approve は、投稿者の付かない `REVIEW: APPROVED` としてだけ届くことがあるため
+- `STATE: MERGED` と `STATE: CLOSED` には、レビューが不要になったことを1行で伝える
