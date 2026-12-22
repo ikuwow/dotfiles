@@ -15,7 +15,7 @@ Custom executable scripts deployed to `~/bin/` via symlinks.
 | `git-worktree-create` | Create a git worktree under `.worktrees/`. Defaults to branching from `origin/<default>`; pass a second argument to override the base |
 | `pipectlx` | PipeCD CLI wrapper that auto-injects API key and server address from config |
 | `prs` | Open the PR dashboard for my own pull requests and the ones awaiting my review: a tmux session with gh-dash beside Claude Code's agent view, and a window running `prs-poll`; quitting gh-dash closes it all |
-| `prs-open` | Open a pull request's Claude Code session in the dashboard's right pane on Opus, starting one when none exists; bound to `O` in gh-dash |
-| `prs-poll` | Every few minutes, start a background session on Sonnet that runs the `pr-review` skill for each pull request awaiting my review, in the root of its ghq clone |
+| `prs-open` | Open a pull request's Claude Code session in the dashboard's right pane, starting one on Opus when none exists; bound to `O` in gh-dash |
+| `prs-poll` | Every few minutes, start a background session on Opus that runs the `pr-review` skill for each pull request awaiting my review, in the root of its ghq clone |
 | `ssm` | Start an AWS SSM session by instance ID or Name tag |
 | `vssh` | SSH into a Vagrant machine using sshrc with auto-generated ssh-config |

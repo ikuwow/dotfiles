@@ -3,7 +3,7 @@
 # Keep one background Claude Code session per pull request awaiting my
 # review: every interval, start a session for each pull request in the
 # queue that has no session named <owner>/<repo>#<number>. Each session
-# runs the pr-review skill on Sonnet in the root of the repository's ghq
+# runs the pr-review skill on Opus in the root of the repository's ghq
 # clone. A session whose pull request is merged or closed is removed
 # from the agent view. The PR dashboard (prs) runs this in its
 # poll window.
@@ -44,7 +44,7 @@ while true; do
       # The prompt restates the skill's rule that every post to the pull
       # request is mine to make, since a session nobody watches cannot ask
       # me before posting as the skill has it do
-      if ! (cd "$clone" && timeout 60 claude --bg --model sonnet --name "$repo#$number" \
+      if ! (cd "$clone" && timeout 60 claude --bg --model opus --name "$repo#$number" \
         "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。" </dev/null); then
         echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2
       fi
