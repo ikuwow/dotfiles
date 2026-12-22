@@ -1,0 +1,44 @@
+#!/bin/bash
+
+# Open the PR dashboard, for my own pull requests and the ones awaiting my
+# review: a tmux session with gh-dash on the left and Claude Code's agent
+# view on the right, plus a window running prs-poll, which keeps one
+# pre-read session per pull request awaiting my review. In gh-dash, the
+# key bound to prs-open opens the selected pull request's session in the
+# right pane.
+# Usage: prs
+
+set -eu
+
+if [ $# -ne 0 ]; then
+  echo "Usage: prs" >&2
+  exit 1
+fi
+
+name='prs'
+
+if ! tmux has-session -t "=$name" 2>/dev/null; then
+  # gh-dash and prs-poll start from a shell, so their panes keep a
+  # shell after they exit
+  dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name")"
+  tmux send-keys -t "$dash_pane" 'gh dash' Enter
+  # prs-open replaces what the right pane runs, and finds it through
+  # @agents_pane. remain-on-exit keeps the pane, and so that id, after its
+  # program exits; it is set before the agent view starts, so an
+  # immediate exit cannot close the pane
+  agents_pane="$(tmux split-window -h -P -F '#{pane_id}' -t "$dash_pane")"
+  tmux set-option -p -t "$agents_pane" remain-on-exit on
+  tmux set-option -t "=$name:" @agents_pane "$agents_pane"
+  # The agent view lists only background sessions started under the ghq
+  # root, where prs-poll and prs-open start every session
+  tmux respawn-pane -k -t "$agents_pane" claude agents --cwd "$(ghq root)"
+  poll_pane="$(tmux new-window -d -P -F '#{pane_id}' -n poll -t "=$name:")"
+  tmux send-keys -t "$poll_pane" 'prs-poll' Enter
+  tmux select-pane -t "$dash_pane"
+fi
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$name"
+else
+  tmux attach-session -t "=$name"
+fi

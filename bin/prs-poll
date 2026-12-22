@@ -5,14 +5,14 @@
 # queue that has no session named <owner>/<repo>#<number>. Each session
 # runs the pr-review skill on Sonnet in the root of the repository's ghq
 # clone. A session whose pull request is merged or closed is removed
-# from the agent view. The review dashboard (review) runs this in its
+# from the agent view. The PR dashboard (prs) runs this in its
 # poll window.
-# Usage: review-poll [<interval-seconds>]
+# Usage: prs-poll [<interval-seconds>]
 
 set -eu
 
 if [ $# -gt 1 ]; then
-  echo "Usage: review-poll [<interval-seconds>]" >&2
+  echo "Usage: prs-poll [<interval-seconds>]" >&2
   exit 1
 fi
 interval="${1:-300}"
