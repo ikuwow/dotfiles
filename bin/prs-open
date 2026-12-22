@@ -65,11 +65,13 @@ else
   id="$(jq -r .id <<<"$session")"
 fi
 
-# The arguments go to bash as they are, without a second round of quoting
+# The arguments go to bash as they are, without a second round of quoting.
+# The agent view clears the pane, so a failed attach waits for Enter to
+# keep its error readable
 # shellcheck disable=SC2016
 tmux respawn-pane -k -t "$pane" -c "$clone" \
   bash -c 'claude attach "$2" ||
-      tmux display-message -d 5000 "prs-open: claude attach exited with status $?"
+      read -r -p "claude attach exited with status $?; press Enter for the agent view "
     exec claude agents --cwd "$1"' \
   prs-open "$(ghq root)" "$id"
 tmux select-pane -t "$pane"
