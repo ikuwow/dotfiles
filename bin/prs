@@ -21,7 +21,10 @@ if ! tmux has-session -t "=$name" 2>/dev/null; then
   # gh-dash and prs-poll start from a shell, so their panes keep a
   # shell, with the error on screen, when they fail
   dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name")"
-  tmux send-keys -t "$dash_pane" "gh dash && tmux kill-session -t '=$name'" Enter
+  # A client that switched here from another session goes back to it when
+  # gh-dash quits, since kill-session alone would detach that client;
+  # switch-client fails for one that attached from outside tmux
+  tmux send-keys -t "$dash_pane" "gh dash && { tmux switch-client -l; tmux kill-session -t '=$name'; }" Enter
   # prs-open replaces what the right pane runs, and finds it through
   # @agents_pane. remain-on-exit keeps the pane, and so that id, after its
   # program exits; it is set before the agent view starts, so an
