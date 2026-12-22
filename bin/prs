@@ -5,7 +5,7 @@
 # view on the right, plus a window running prs-poll, which keeps one
 # pre-read session per pull request awaiting my review. In gh-dash, the
 # key bound to prs-open opens the selected pull request's session in the
-# right pane.
+# right pane, and quitting gh-dash closes the whole dashboard.
 # Usage: prs
 
 set -eu
@@ -19,9 +19,9 @@ name='prs'
 
 if ! tmux has-session -t "=$name" 2>/dev/null; then
   # gh-dash and prs-poll start from a shell, so their panes keep a
-  # shell after they exit
+  # shell, with the error on screen, when they fail
   dash_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name")"
-  tmux send-keys -t "$dash_pane" 'gh dash' Enter
+  tmux send-keys -t "$dash_pane" "gh dash && tmux kill-session -t '=$name'" Enter
   # prs-open replaces what the right pane runs, and finds it through
   # @agents_pane. remain-on-exit keeps the pane, and so that id, after its
   # program exits; it is set before the agent view starts, so an
