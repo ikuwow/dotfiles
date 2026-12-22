@@ -1,0 +1,79 @@
+#!/bin/bash
+
+# Keep one background Claude Code session per pull request awaiting my
+# review: every interval, start a session for each pull request in the
+# queue that has no session named <owner>/<repo>#<number>. Each session
+# runs the pr-review skill on Sonnet in the root of the repository's ghq
+# clone. A session whose pull request is merged or closed is removed
+# from the agent view. The review dashboard (review) runs this in its
+# poll window.
+# Usage: review-poll [<interval-seconds>]
+
+set -eu
+
+if [ $# -gt 1 ]; then
+  echo "Usage: review-poll [<interval-seconds>]" >&2
+  exit 1
+fi
+interval="${1:-300}"
+
+while true; do
+  # The review-requested query of the pr-review skill's queue, which
+  # leaves out my own pull requests since pr-selfcheck covers those. A
+  # round whose queue or session listing fails starts nothing, since an
+  # empty list of sessions would start a second session for every pull
+  # request
+  if queue="$(gh search prs --review-requested=@me --state=open --limit 100 \
+    --json repository,number,url --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.url)"' -- -author:@me)" &&
+    agents="$(claude agents --json --all)" &&
+    started="$(jq -r '.[].name // empty' <<<"$agents")"; then
+    while read -r repo number url; do
+      if [ -z "$repo" ] || grep -qxF "$repo#$number" <<<"$started"; then
+        continue
+      fi
+      clone="$(ghq list -p -e "$repo")"
+      if [ -z "$clone" ]; then
+        echo "$(date +%H:%M) Skipping $repo#$number: no ghq clone of $repo; run: ghq get $repo" >&2
+        continue
+      fi
+      echo "$(date +%H:%M) Starting the pre-read of $repo#$number" >&2
+      # No one watches this start, so stdin reads from /dev/null and
+      # timeout cuts off a start that waits on a dialog, such as workspace
+      # trust in a new clone, and it is reported
+      #
+      # The prompt restates the skill's rule that every post to the pull
+      # request is mine to make, since a session nobody watches cannot ask
+      # me before posting as the skill has it do
+      if ! (cd "$clone" && timeout 60 claude --bg --model sonnet --name "$repo#$number" \
+        "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。" </dev/null); then
+        echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2
+      fi
+    done <<<"$queue"
+
+    # A session whose pull request left the queue stays while the pull
+    # request is open, so a review requested again continues it; once the
+    # pull request is merged or closed, the session leaves the agent view,
+    # and claude --resume in its clone still lists it. Only background
+    # sessions named <owner>/<repo>#<number> are touched
+    queued="$(while read -r repo number _; do echo "$repo#$number"; done <<<"$queue")"
+    while read -r id name; do
+      if [ -z "$id" ] || grep -qxF "$name" <<<"$queued"; then
+        continue
+      fi
+      if ! state="$(gh pr view "${name##*#}" -R "${name%#*}" --json state --jq .state </dev/null)"; then
+        echo "$(date +%H:%M) Reading the state of $name failed; checking again next round" >&2
+        continue
+      fi
+      if [ "$state" = MERGED ] || [ "$state" = CLOSED ]; then
+        if claude rm "$id" </dev/null >/dev/null; then
+          echo "$(date +%H:%M) Removed the session of $name ($state) from the agent view" >&2
+        else
+          echo "$(date +%H:%M) Removing the session of $name failed" >&2
+        fi
+      fi
+    done < <(jq -r '.[] | select(.kind == "background" and .id != null and ((.name // "") | test("^[^/ ]+/[^/ #]+#[0-9]+$"))) | "\(.id) \(.name)"' <<<"$agents")
+  else
+    echo "$(date +%H:%M) Listing the queue or the sessions failed; retrying in ${interval}s" >&2
+  fi
+  sleep "$interval"
+done
