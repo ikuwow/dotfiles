@@ -12,8 +12,8 @@
 # including inside one of its worktrees, resolves to the main checkout's
 # root, so worktrees share their project's session. A directory outside
 # git is used as is. A new session gets one window split into nvim on the
-# left, with nvim-tree open, and claude on the right, both started
-# from that root.
+# left, with nvim-tree and the root's README.md, if any, open, and claude
+# on the right, both started from that root.
 # claudecode.nvim registers nvim's working directory, the root, as its
 # workspace, which is what `claude --ide` matches the current directory
 # against to pick the IDE to connect to.
@@ -199,7 +199,13 @@ else
   nvim_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -c "$root" -x "$width" -y "$height")"
   # The window lists each pane's tabs, kept by tabs.sh, on its top border
   tmux set-option -w -t "$nvim_pane" pane-border-status top
-  tmux send-keys -t "$nvim_pane" "nvim --listen $(printf '%q' "$socket") -c NvimTreeOpen" Enter
+  nvim_command="nvim --listen $(printf '%q' "$socket") -c NvimTreeOpen"
+  # nvim would show a missing or unreadable README.md as an empty buffer of
+  # that name, and nvim-tree would take a directory of that name as its root
+  if [ -f "$root/README.md" ] && [ -r "$root/README.md" ]; then
+    nvim_command="$nvim_command README.md"
+  fi
+  tmux send-keys -t "$nvim_pane" "$nvim_command" Enter
   claude_pane="$(tmux split-window -h -l 45% -P -F '#{pane_id}' -t "$nvim_pane" -c "$root")"
   tmux send-keys -t "$claude_pane" 'claude --ide' Enter
 fi
