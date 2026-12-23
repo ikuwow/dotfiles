@@ -43,8 +43,8 @@ session_name() {
 }
 
 # The nvim RPC socket of session $1. Whoever connects can run commands as
-# the user, so it goes in a directory the user owns, and a path with a ':',
-# which nvim would take as a TCP address, is refused
+# the user, so it goes in the user's runtime directory, which the OS creates
+# with mode 700. nvim would take a path with a ':' as a TCP address
 nvim_socket() {
   local dir="${XDG_RUNTIME_DIR:-${TMPDIR:-}}"
   if [ -z "$dir" ] || [ ! -O "$dir" ]; then
