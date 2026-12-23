@@ -1,30 +1,20 @@
 #!/bin/bash
 
-# Open the tmux session for a project, creating it on first use, or reach
-# the nvim of the current project's session
+# Open the tmux session for a project, or reach the nvim in it
 # Usage: ide [dir]
 #        ide --open <file> [<line>]
 #        ide --socket
 #
 # IDE stands for ikuwow's development environment.
 #
-# One session per project: a directory anywhere inside a git repository,
-# including inside one of its worktrees, resolves to the main checkout's
-# root, so worktrees share their project's session. A directory outside
-# git is used as is. A new session gets one window split into nvim on the
-# left, with nvim-tree and the root's README.md, if any, open, and claude
-# on the right, both started from that root.
-# claudecode.nvim registers nvim's working directory, the root, as its
-# workspace, which is what `claude --ide` matches the current directory
-# against to pick the IDE to connect to.
+# A project has one session, shared by its worktrees: nvim on the left,
+# with nvim-tree and README.md open, and claude on the right. Both start
+# from the main checkout's root, since `claude --ide` picks the nvim whose
+# working directory matches its own.
 #
-# --open shows <file> in the editor window of the nvim in the session of
-# the project the current directory belongs to, beside the tree, at
-# <line> when given. Claude Code's IDE connection gives the model no tool
-# to open a file, so a Claude Code pane runs this instead.
-#
-# --socket prints the RPC socket of that nvim, for any other operation
-# through `nvim --server <socket>`.
+# --open and --socket reach the session of the current directory's
+# project. Claude Code uses --open to show a file, since its IDE
+# connection gives the model no tool for that.
 
 set -eu
 
@@ -32,15 +22,14 @@ usage="Usage: ide [dir]
        ide --open <file> [<line>]
        ide --socket"
 
-# The main checkout root of the project that directory $1 belongs to
+# The main checkout's root for directory $1, or $1 itself outside git
 project_root() {
   local common_dir
   if common_dir="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then
     if [ "$(basename "$common_dir")" = .git ]; then
       dirname "$common_dir"
     else
-      # A git directory named otherwise, such as a submodule's under the
-      # superproject's .git/modules/, does not sit in the checkout root
+      # A submodule's git directory is under the superproject's .git/modules/
       git -C "$1" rev-parse --show-toplevel
     fi
   else
@@ -48,18 +37,14 @@ project_root() {
   fi
 }
 
-# tmux target syntax reads ':' as the session-window separator and '.' as
-# the window-pane separator, so a name containing them breaks the
-# exact-match lookups below
+# ':' and '.' are separators in tmux's target syntax
 session_name() {
   basename "$1" | tr '.:' '__'
 }
 
-# The nvim RPC socket of session $1. Whoever connects to it can run any
-# command as the user, so it lives in a runtime directory the user owns,
-# which XDG_RUNTIME_DIR and macOS's per-user TMPDIR create with mode 700.
-# nvim reads an address with a ':' as a TCP host and port, which would
-# listen on the network, so such a path is refused
+# The nvim RPC socket of session $1. Whoever connects can run commands as
+# the user, so it goes in a directory the user owns, and a path with a ':',
+# which nvim would take as a TCP address, is refused
 nvim_socket() {
   local dir="${XDG_RUNTIME_DIR:-${TMPDIR:-}}"
   if [ -z "$dir" ] || [ ! -O "$dir" ]; then
@@ -76,8 +61,7 @@ nvim_socket() {
   echo "$socket"
 }
 
-# Fail when session $1, which must exist, belongs to a directory other
-# than $2
+# Fail when session $1 belongs to a directory other than $2
 check_session_root() {
   if [ "$(tmux display-message -p -t "=$1:" '#{session_path}')" != "$2" ]; then
     echo "Error: session $1 belongs to another directory" >&2
@@ -85,10 +69,8 @@ check_session_root() {
   fi
 }
 
-# The RPC socket of the nvim in the session of the project the current
-# directory belongs to, failing when no socket file exists at its path.
-# open_file runs this in a command substitution, where bash turns off
-# set -e, so each failing step exits on its own
+# The RPC socket of the current project's nvim. Each failing step exits on
+# its own, since bash turns off set -e in open_file's command substitution
 session_socket() {
   local root name socket
   root="$(project_root "$(pwd)")" || exit
@@ -121,11 +103,8 @@ open_file() {
   local path socket
   path="$(cd "$(dirname "$file")" && pwd)/$(basename "$file")"
   socket="$(session_socket)"
-  # A Vim string in single quotes takes a quote as two, and the number
-  # drops leading zeros, which Vim would read as octal
+  # Vim doubles a quote inside single quotes and reads leading zeros as octal
   local q="'" status=0
-  # A prompt in nvim's pane, such as the hit-enter prompt, holds the request
-  # unanswered, and nvim drops it once this client exits
   timeout 5 nvim --server "$socket" --remote-expr \
     "v:lua.require'ide'.open('${path//$q/$q$q}', $((10#$line)))" || status=$?
   if [ "$status" -eq 124 ]; then
@@ -182,9 +161,8 @@ if tmux has-session -t "=$name" 2>/dev/null; then
 else
   socket="$(nvim_socket "$name")"
 
-  # The session starts at the size of the terminal it opens in, because
-  # tmux spreads a later change in window width evenly across the panes instead
-  # of keeping the 55:45 split between nvim and claude
+  # Start at the terminal's size, since tmux spreads a later resize evenly
+  # across the panes and loses the 55:45 split
   if [ -n "${TMUX:-}" ]; then
     width="$(tmux display-message -p '#{client_width}')"
     height="$(tmux display-message -p '#{client_height}')"
@@ -194,14 +172,12 @@ else
     width="${size#* }"
   fi
 
-  # Start each program from a shell, so its pane keeps a shell after the
-  # program exits
+  # Started from a shell, so the pane keeps a shell after the program exits
   nvim_pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -c "$root" -x "$width" -y "$height")"
-  # The window lists each pane's tabs, kept by tabs.sh, on its top border
+  # The top border lists each pane's tabs, kept by tabs.sh
   tmux set-option -w -t "$nvim_pane" pane-border-status top
   nvim_command="nvim --listen $(printf '%q' "$socket") -c NvimTreeOpen"
-  # nvim would show a missing or unreadable README.md as an empty buffer of
-  # that name, and nvim-tree would take a directory of that name as its root
+  # nvim would open a missing file as a new one, and a directory as tree root
   if [ -f "$root/README.md" ] && [ -r "$root/README.md" ]; then
     nvim_command="$nvim_command README.md"
   fi
@@ -210,9 +186,7 @@ else
   tmux send-keys -t "$claude_pane" 'claude --ide' Enter
 fi
 
-# The terminal tab reads "IDE: <project> — <Claude Code session title>",
-# taken from the claude pane shown in the window, whose title also marks
-# whether it is working
+# The terminal tab reads "IDE: <project> — <Claude Code session title>"
 tmux set-option -t "=$name:" set-titles-string 'IDE: #S#{P:#{?#{==:#{pane_current_command},claude}, — #{=30:pane_title},}}'
 
 if [ -n "${TMUX:-}" ]; then
