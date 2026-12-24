@@ -176,8 +176,8 @@ repository than the working directory's.
   and display the URL it prints
 - Edit: `diff --strip-trailing-cr` a freshly fetched body against the
   draft, undo any change you did not intend, and summarize in the
-  assistant message what the diff adds, removes, or rewords, then send
-  the title with `gh pr edit <number> --title '...'`
+  assistant message any title change and what the diff adds, removes, or
+  rewords, then send the title with `gh pr edit <number> --title '...'`
   and the body with `gh pr edit <number> --body-file <file>`
   (`gh issue edit` for an issue)
 - Comment: `gh issue comment <number> --body-file <file>`
