@@ -114,10 +114,11 @@ checked.
 
 ## Step 3: Write
 
-1. For an edit, fetch the current body with
-   `gh pr view <number> --json body --jq .body` (`gh issue view` for an
-   issue)
-1. Write the body to a fresh file under the session scratchpad
+1. For an edit, save the current body with
+   `gh pr view <number> --json body --jq .body > <file>` (`gh issue view`
+   for an issue) and change only the passages in question with the Edit
+   tool, since retyping a body can drop lines unnoticed
+1. Otherwise, write the body to a fresh file under the session scratchpad
    directory with the Write tool, a new filename per revision, in the
    language the preflight settled and, for a create, the template it
    found
@@ -173,8 +174,10 @@ repository than the working directory's.
   the URL from `gh pr view --json url --jq '.url'`
 - Create an issue: `gh issue create --title '...' --body-file <file>`,
   and display the URL it prints
-- Edit: summarize in the assistant message what is added, removed, or
-  reworded, then send the title with `gh pr edit <number> --title '...'`
+- Edit: `diff --strip-trailing-cr` a freshly fetched body against the
+  draft, undo any change you did not intend, and summarize in the
+  assistant message any title change and what the diff adds, removes, or
+  rewords, then send the title with `gh pr edit <number> --title '...'`
   and the body with `gh pr edit <number> --body-file <file>`
   (`gh issue edit` for an issue)
 - Comment: `gh issue comment <number> --body-file <file>`
