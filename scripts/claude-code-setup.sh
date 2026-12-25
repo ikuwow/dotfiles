@@ -28,7 +28,7 @@ mcp_add() {
 
 # --- MCP servers ---
 mcp_add deepwiki '{"type":"http","url":"https://mcp.deepwiki.com/mcp"}'
-mcp_add Context7 '{"command":"npx","args":["-y","@upstash/context7-mcp"]}'
+mcp_add Context7 '{"type":"http","url":"https://mcp.context7.com/mcp"}'
 mcp_add aws-knowledge '{"type":"http","url":"https://knowledge-mcp.global.api.aws"}'
 # Needs gcloud ADC (gcloud auth application-default login) and a quota
 # project with developerknowledge.googleapis.com enabled; set
@@ -48,8 +48,6 @@ if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
   # shellcheck disable=SC2016
   mcp_add mcp-obsidian '{"command":"uvx","args":["mcp-obsidian"],"env":{"OBSIDIAN_API_KEY":"${OBSIDIAN_API_KEY}","OBSIDIAN_HOST":"127.0.0.1","OBSIDIAN_PORT":"27123"}}'
 fi
-# textlint resolves presets via Node sibling lookup, so each preset needs its own -p.
-mcp_add textlint "{\"command\":\"npx\",\"args\":[\"-y\",\"-p\",\"textlint\",\"-p\",\"textlint-rule-preset-jtf-style\",\"-p\",\"textlint-rule-preset-ja-technical-writing\",\"-p\",\"textlint-rule-preset-ai-writing\",\"textlint\",\"--mcp\",\"--config\",\"$HOME/.textlintrc.json\"]}"
 
 # --- Plugins ---
 # Ensure marketplaces exist (required on fresh environments like Claude Code web).

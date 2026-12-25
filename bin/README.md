@@ -19,4 +19,5 @@ Custom executable scripts deployed to `~/bin/` via symlinks.
 | `prs-open` | Open a pull request's Claude Code session in the dashboard's right pane, starting one on Opus when none exists; bound to `O` in gh-dash |
 | `prs-poll` | Every few minutes, start a background session on Opus that runs the `pr-review` skill for each pull request awaiting my review, in the root of its ghq clone, and stop its process once that first read ends |
 | `ssm` | Start an AWS SSM session by instance ID or Name tag |
+| `textlint` | Run textlint with the Japanese presets that `~/.textlintrc.json` names |
 | `vssh` | SSH into a Vagrant machine using sshrc with auto-generated ssh-config |
