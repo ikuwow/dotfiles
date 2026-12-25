@@ -1,0 +1,10 @@
+#!/bin/bash
+
+# Run textlint with the Japanese presets of ~/.textlintrc.json.
+# textlint finds a preset only beside its own package, so each one needs
+# its own -p, and --prefix keeps npx off a textlint in the project.
+
+exec npx --prefix "$HOME" -y -p textlint -p textlint-rule-preset-jtf-style \
+  -p textlint-rule-preset-ja-technical-writing \
+  -p textlint-rule-preset-ai-writing \
+  textlint --config "$HOME/.textlintrc.json" "$@"

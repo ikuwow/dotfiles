@@ -51,6 +51,11 @@
 
 良い例：「本章では、〇〇の理論を扱う」「評価の核心は、正しさを誰が知っているかにある」
 
+## textlint での検査
+
+- プロジェクトに textlint の設定（`.textlintrc*` 等）か実行方法の定めがある時は、それに従う
+- どちらも無い時は `textlint-ja <file>` を使う（`npx textlint` だけでは日本語の preset が読み込まれないため）
+
 ## 出典
 
 - 日本語技術文書の文章規範（この文書の土台とした版）: https://gist.github.com/k16shikano/fd287c3133457c4fd8f5601d34aa817d/c7189cdc9c2520be50418209834145bdf3a46e97
