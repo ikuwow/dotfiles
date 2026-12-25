@@ -1,0 +1,7 @@
+#!/bin/bash
+
+# Run Homebrew's gopls through one shared daemon, so that Claude Code
+# sessions and editors share its cache instead of each loading their own.
+# https://go.dev/gopls/daemon
+
+exec /opt/homebrew/bin/gopls -remote=auto "$@"

@@ -13,6 +13,7 @@ Custom executable scripts deployed to `~/bin/` via symlinks.
 | `install-aimsg-hook.sh` | Symlink `~/.config/git/hooks/prepare-commit-msg` into the current repo's `.git/hooks/` to enable the AI commit-message drafter in a repo outside `ikuwow/` |
 | `git-cleanup-branches` | Delete local branches whose content the default branch holds (merged, squash-merged) with their worktrees, remove clean detached worktrees, list worktrees with submodules for removal by hand, and prune stale worktree entries |
 | `git-worktree-create` | Create a git worktree under `.worktrees/`. Defaults to branching from `origin/<default>`; pass a second argument to override the base |
+| `gopls` | Wrapper that runs Homebrew's gopls through one daemon shared by every Claude Code session and editor |
 | `pipectlx` | PipeCD CLI wrapper that auto-injects API key and server address from config |
 | `prs` | Open the PR dashboard for my own pull requests and the ones awaiting my review: a tmux session with gh-dash beside Claude Code's agent view, and a window running `prs-poll`; quitting gh-dash closes it all |
 | `prs-open` | Open a pull request's Claude Code session in the dashboard's right pane, starting one on Opus when none exists; bound to `O` in gh-dash |
