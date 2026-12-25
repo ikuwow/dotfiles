@@ -53,7 +53,8 @@
 
 ## textlint での検査
 
-- textlint をかける時は `textlint-ja <file>` を使う（`npx textlint` だけでは日本語の preset が読み込まれないため）
+- プロジェクトに textlint の設定（`.textlintrc*` 等）か実行方法の定めがある時は、それに従う
+- どちらも無い時は `textlint-ja <file>` を使う（`npx textlint` だけでは日本語の preset が読み込まれないため）
 
 ## 出典
 
