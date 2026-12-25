@@ -17,8 +17,6 @@ if [ $# -gt 1 ]; then
   exit 1
 fi
 interval="${1:-300}"
-# IDs of the sessions started here whose pre-read has not ended yet, one
-# per line
 pre_reads=''
 
 while true; do
@@ -31,38 +29,17 @@ while true; do
     --json repository,number,url --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.url)"' -- -author:@me)" &&
     agents="$(claude agents --json --all)" &&
     started="$(jq -r '.[].name // empty' <<<"$agents")"; then
-    # Each session holds several hundred MB with its MCP servers, and the
-    # pr-watch monitor, which runs in every session, keeps Claude Code
-    # from stopping an idle one by itself. claude attach restarts a
-    # stopped session from its saved conversation. Each session is
-    # stopped at most once, so one I have come back to keeps running
-    #
-    # This runs before new sessions start, since $agents does not list
-    # those yet
-    unfinished=''
-    while read -r id; do
-      if [ -z "$id" ]; then
+    # Stop each pre-read that has ended, once, to free its memory; claude
+    # attach brings the session back. Claude Code does not stop it by
+    # itself, since the pr-watch monitor counts as work in progress
+    for id in $pre_reads; do
+      state="$(jq -r --arg id "$id" '.[] | select(.id == $id) | .state' <<<"$agents")"
+      if [ "$state" = working ] || pgrep -qxf "claude attach $id"; then
         continue
       fi
-      # A blocked session has asked me something in its last message,
-      # which the saved conversation keeps; one whose status is waiting
-      # has a dialog open, which a stop would lose
-      progress="$(jq -r --arg id "$id" '.[] | select(.id == $id) |
-        if .pid == null then "ended"
-        elif .state == "done" or (.state == "blocked" and .status != "waiting") then "finished"
-        else "running" end' <<<"$agents")"
-      if [ "$progress" = running ]; then
-        unfinished+="$id"$'\n'
-      elif [ "$progress" = finished ] && ! pgrep -qxf "claude attach $id"; then
-        if claude stop "$id" </dev/null >/dev/null; then
-          echo "$(date +%H:%M) Stopped session $id after its pre-read" >&2
-        else
-          echo "$(date +%H:%M) Stopping session $id failed; trying again next round" >&2
-          unfinished+="$id"$'\n'
-        fi
-      fi
-    done <<<"$pre_reads"
-    pre_reads="$unfinished"
+      pre_reads="${pre_reads/ $id/}"
+      claude stop "$id" </dev/null || echo "$(date +%H:%M) Stopping session $id failed" >&2
+    done
 
     while read -r repo number url; do
       if [ -z "$repo" ] || grep -qxF "$repo#$number" <<<"$started"; then
@@ -80,21 +57,15 @@ while true; do
       #
       # The prompt restates the skill's rule that every post to the pull
       # request is mine to make, since a session nobody watches cannot ask
-      # me before posting as the skill has it do. It also puts off the
-      # skill's PR watch, since a session waiting on a watch can stay in
-      # the working state after its pre-read
-      if ! output="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$repo#$number" \
-        "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。PR の監視は今は始めず、次に私のメッセージが来た時に始めて。" </dev/null)"; then
+      # me before posting as the skill has it do. The PR watch waits for
+      # my message, since it can keep the session in the working state
+      if ! id="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$repo#$number" \
+        "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。PR の監視は今は始めず、次に私のメッセージが来た時に始めて。" </dev/null |
+        awk '$1 == "backgrounded" { print $3 }')" || [ -z "$id" ]; then
         echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2
         continue
       fi
-      # claude --bg prints "backgrounded · <id> · <name>"
-      id="$(awk '$1 == "backgrounded" { print $3; exit }' <<<"$output")"
-      if [ -z "$id" ]; then
-        echo "$(date +%H:%M) No session id in the output of claude --bg for $repo#$number, so it keeps running after its pre-read" >&2
-        continue
-      fi
-      pre_reads+="$id"$'\n'
+      pre_reads+=" $id"
     done <<<"$queue"
 
     # A session whose pull request left the queue stays while the pull
