@@ -119,7 +119,8 @@ case "$cmd" in
     tmux select-pane -t "$target"
     ;;
   go)
-    # Empty when the tab closed after the list was drawn
+    # A tab that closed after the list was drawn shifts the later ones, so
+    # the digit can name its neighbor, or no tab at all
     target="$(members "$group" | awk -v n="$3" 'NR == (n == 0 ? 10 : n) { print $1 }')"
     if [ -z "$target" ]; then exit 0; fi
     if [ "$target" != "$pane" ]; then swap_in "$target" "$pane"; fi
