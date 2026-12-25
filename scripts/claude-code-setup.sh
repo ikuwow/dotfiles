@@ -39,15 +39,6 @@ mcp_add aws-knowledge '{"type":"http","url":"https://knowledge-mcp.global.api.aw
 if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ] && command -v gcloud >/dev/null 2>&1; then
   mcp_add google-developer-knowledge '{"type":"http","url":"https://developerknowledge.googleapis.com/mcp","headersHelper":"~/bin/gcloud-adc-mcp-headers"}'
 fi
-# OBSIDIAN_API_KEY is expanded from process env by Claude Code at MCP server
-# launch time; set it in ~/.bash_profile.local. Host/port are hardcoded since
-# they're not secret and Claude Code's diagnostics warn about missing env vars.
-# Claude Code web skips it, since the Obsidian REST API listens only on the
-# local machine.
-if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
-  # shellcheck disable=SC2016
-  mcp_add mcp-obsidian '{"command":"uvx","args":["mcp-obsidian"],"env":{"OBSIDIAN_API_KEY":"${OBSIDIAN_API_KEY}","OBSIDIAN_HOST":"127.0.0.1","OBSIDIAN_PORT":"27123"}}'
-fi
 
 # --- Plugins ---
 # Ensure marketplaces exist (required on fresh environments like Claude Code web).
