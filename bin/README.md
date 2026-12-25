@@ -16,6 +16,6 @@ Custom executable scripts deployed to `~/bin/` via symlinks.
 | `pipectlx` | PipeCD CLI wrapper that auto-injects API key and server address from config |
 | `prs` | Open the PR dashboard for my own pull requests and the ones awaiting my review: a tmux session with gh-dash beside Claude Code's agent view, and a window running `prs-poll`; quitting gh-dash closes it all |
 | `prs-open` | Open a pull request's Claude Code session in the dashboard's right pane, starting one on Opus when none exists; bound to `O` in gh-dash |
-| `prs-poll` | Every few minutes, start a background session on Opus that runs the `pr-review` skill for each pull request awaiting my review, in the root of its ghq clone |
+| `prs-poll` | Every few minutes, start a background session on Opus that runs the `pr-review` skill for each pull request awaiting my review, in the root of its ghq clone, and stop its process once that first read ends, until the session is opened |
 | `ssm` | Start an AWS SSM session by instance ID or Name tag |
 | `vssh` | SSH into a Vagrant machine using sshrc with auto-generated ssh-config |
