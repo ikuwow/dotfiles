@@ -450,6 +450,7 @@
     "claude-code-setup@claude-plugins-official": true,
     "hookify@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
+    "gopls-lsp@claude-plugins-official": true,
     "pr-watch@ikuwow-dotfiles": true
   },
   "extraKnownMarketplaces": {
