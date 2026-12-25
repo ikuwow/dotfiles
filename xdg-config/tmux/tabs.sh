@@ -2,6 +2,7 @@
 
 # Give a tmux pane slot several tabs, shown one at a time
 # Usage: tabs.sh new|claude|next|prev|close|died|render <pane-id>
+#        tabs.sh go <pane-id> <digit>
 #
 # Tmux key bindings and hooks run this with the pane they act on. A tab is
 # a real pane: the shown one sits in the slot, and the others are parked,
@@ -45,7 +46,7 @@ swap_in() {
 }
 
 render() {
-  local group shown list='' i=0 p label n w
+  local group shown list='' i=0 p label n w tab
   group="$(info "$1" '#{@tab_group}')"
   [ -n "$group" ] || return 0
   shown="$(members "$group" | awk -v s="$store" '$2 != s { print $1; exit }')"
@@ -66,14 +67,20 @@ render() {
   fi
   label="#{=/$w/…:#{E:@tab_label}}"
   # The shown tab's label stays a format, so it follows its pane live. Gray
-  # shows where a hidden label with spaces starts and ends
+  # shows where a hidden label with spaces starts and ends. A click on a
+  # range runs `go` with its digit; tmux has the digits 0 to 9, and 0 is
+  # tab 10
   while read -r p _; do
     i=$((i + 1))
     if [ "$p" = "$shown" ]; then
-      list="$list#[reverse] $i:$label #[noreverse] "
+      tab="#[reverse] $i:$label #[noreverse]"
     else
-      list="$list#[bg=colour238,fg=colour252] $i:$(info "$p" "$label" | sed 's/#/##/g') #[default] "
+      tab="#[bg=colour238,fg=colour252] $i:$(info "$p" "$label" | sed 's/#/##/g') #[default]"
     fi
+    if [ "$i" -le 10 ]; then
+      tab="#[range=control|$((i % 10))]$tab#[norange]"
+    fi
+    list="$list$tab "
   done < <(members "$group")
   tmux set-option -p -t "$shown" @tab_list "$list"
 }
@@ -109,6 +116,14 @@ case "$cmd" in
     target="$(members "$group" | awk -v p="$pane" -v d="$step" '{ ids[NR] = $1; if ($1 == p) at = NR }
       END { print ids[(at - 1 + d + NR) % NR + 1] }')"
     swap_in "$target" "$pane"
+    tmux select-pane -t "$target"
+    ;;
+  go)
+    # A tab that closed after the list was drawn shifts the later ones, so
+    # the digit can name its neighbor, or no tab at all
+    target="$(members "$group" | awk -v n="$3" 'NR == (n == 0 ? 10 : n) { print $1 }')"
+    if [ -z "$target" ]; then exit 0; fi
+    if [ "$target" != "$pane" ]; then swap_in "$target" "$pane"; fi
     tmux select-pane -t "$target"
     ;;
   close | died)
