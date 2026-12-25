@@ -4,10 +4,9 @@
 # review: every interval, start a session for each pull request in the
 # queue that has no session named <owner>/<repo>#<number>. Each session
 # runs the pr-review skill on Opus in the root of the repository's ghq
-# clone, and its process is stopped once that pre-read ends, until I
-# open the session. A session whose pull request is merged or closed is
-# removed from the agent view. The PR dashboard (prs) runs this in its
-# poll window.
+# clone, after which its process is stopped until I open it. A session
+# whose pull request is merged or closed is removed from the agent view.
+# The PR dashboard (prs) runs this in its poll window.
 # Usage: prs-poll [<interval-seconds>]
 
 set -eu
@@ -29,16 +28,18 @@ while true; do
     --json repository,number,url --jq '.[] | "\(.repository.nameWithOwner) \(.number) \(.url)"' -- -author:@me)" &&
     agents="$(claude agents --json --all)" &&
     started="$(jq -r '.[].name // empty' <<<"$agents")"; then
-    # Stop each pre-read that has ended, once, to free its memory; claude
-    # attach brings the session back. Claude Code does not stop it by
-    # itself, since the pr-watch monitor counts as work in progress
+    # Free the memory of ended pre-reads. Claude Code keeps them running
+    # even at state done, since every session runs the pr-watch monitor
     for id in $pre_reads; do
       state="$(jq -r --arg id "$id" '.[] | select(.id == $id) | .state' <<<"$agents")"
-      if [ "$state" = working ] || pgrep -qxf "claude attach $id"; then
-        continue
+      # One I have opened is mine to keep running
+      if ! pgrep -qxf "claude attach $id"; then
+        if [ "$state" = working ]; then
+          continue
+        fi
+        claude stop "$id" </dev/null || echo "$(date +%H:%M) Stopping session $id failed" >&2
       fi
       pre_reads="${pre_reads/ $id/}"
-      claude stop "$id" </dev/null || echo "$(date +%H:%M) Stopping session $id failed" >&2
     done
 
     while read -r repo number url; do
@@ -57,11 +58,12 @@ while true; do
       #
       # The prompt restates the skill's rule that every post to the pull
       # request is mine to make, since a session nobody watches cannot ask
-      # me before posting as the skill has it do. The PR watch waits for
-      # my message, since it can keep the session in the working state
-      if ! id="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$repo#$number" \
+      # me before posting as the skill has it do. The PR watch is put off
+      # since it can keep the state at working, which is never stopped
+      id="$(cd "$clone" && timeout 60 claude --bg --model opus --name "$repo#$number" \
         "/pr-review $url PR へのコメント・レビュー・返信の投稿はしないで。PR の監視は今は始めず、次に私のメッセージが来た時に始めて。" </dev/null |
-        awk '$1 == "backgrounded" { print $3 }')" || [ -z "$id" ]; then
+        awk '$1 == "backgrounded" { print $3 }')"
+      if [ -z "$id" ]; then
         echo "$(date +%H:%M) Failed to start the pre-read of $repo#$number; run claude once in $clone to answer any dialog" >&2
         continue
       fi
