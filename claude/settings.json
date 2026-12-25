@@ -107,7 +107,7 @@
       "Bash(readlink *)",
       "Bash(colima status *)",
       "Bash(npx textlint *)",
-      "Bash(textlint *)",
+      "Bash(textlint-ja *)",
       "Bash(gcloud * list-* *)",
       "Bash(gcloud * get-* *)",
       "Bash(gcloud * print-* *)",
