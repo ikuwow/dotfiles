@@ -27,6 +27,7 @@ its session title. Another window shows the list once
 | `C-q C-t` | Open a shell tab in the pane's current directory |
 | `C-q C-n` | Show the next tab, wrapping from the last to the first |
 | `C-q C-p` | Show the previous tab |
+| Click on a tab's label | Show that tab, for the first ten tabs of a pane |
 | `C-q x`, then `y` | Close the shown tab and show its neighbor; on a pane without tabs, kill the pane |
 
 - Keep Ctrl held for the second key: `C-q n` and `C-q p` switch windows
@@ -37,7 +38,6 @@ its session title. Another window shows the list once
 - A pane removed any other way than `C-q x` or its program exiting, such
   as with `kill-window`, loses its hidden tabs the next time `tabs.sh`
   runs
-- Tabs switch by key only, not by clicking the list
 
 `tabs.sh` does the work behind these keys and the `pane-died` and
 `pane-title-changed` hooks in `tmux.conf`; its header describes how a tab
