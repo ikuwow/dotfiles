@@ -196,7 +196,6 @@ cask "opendisplay"
 
 # Work related
 
-mas "Dark Reader for Safari", id: 1438243180
 mas "Userscripts", id: 1463298887
 mas "The Unarchiver", id: 425424353
 mas "Numbers", id: 361304891
