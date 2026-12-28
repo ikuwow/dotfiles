@@ -288,9 +288,10 @@ none to wait for.
      body is itself made of claims the next run judges
 1. Apply what the `narrative-checker` agent reported: each rewrite or
    removal, with an escalated line's rationale moved into the PR body
-   first. Decline one in the assistant message with the reason when it
-   drops a fact a reader changing the code needs or, in a rule, skill, or
-   agent definition, changes the instruction's meaning
+   first, and where it found no reason stated, the reason written in when
+   you know it. Decline one in the assistant message with the reason when
+   it drops a fact a reader changing the code needs or, in a rule, skill,
+   or agent definition, changes the instruction's meaning
 1. Fix issues found by the code review, CI failures
    (`gh run view --log-failed`), and what PR events ask for, and commit
    every fix so far. A dispatched implementer whose handback is unused

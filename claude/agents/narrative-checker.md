@@ -81,10 +81,10 @@ judge committed content only.
   against the criterion, never match conditions that decide it
 - references to plan-mode phases, the session, or the chat
 - rejected-alternative rationale in code or docs
-- a research trail in a comment, with the comment rewritten to its reason
-  - Take the reason from the comment or the code. When neither states one,
-    report the comment for removal and say so, since a guessed reason
-    would enter the code as fact
+- a research trail in a comment, with the comment rewritten without it
+  - When the comment holds nothing else, rewrite it to the reason the code
+    shows, or report it as "remove: no reason stated" when the code shows
+    none, since a guessed reason would enter the code as fact
 
 Prefer a rewrite to a removal when a line wraps a live fact in history:
 "changed the timeout to 30s because the API times out at 25s" becomes
@@ -124,7 +124,7 @@ for removal, never escalated.
 <PASS or FAIL>
 
 ## Findings
-- <path>:<line or range> — <the line, or the block's first line> — <which Report rule it falls under> — <the rewrite, or "remove">
+- <path>:<line or range> — <the line, or the block's first line> — <which Report rule it falls under> — <the rewrite, "remove", or "remove: no reason stated">
 
 ## Preserved with reason
 - <path>:<line> — <why it passes the criterion>
