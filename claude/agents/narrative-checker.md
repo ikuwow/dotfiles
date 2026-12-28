@@ -29,10 +29,10 @@ Then read each comment block the branch added or extended as a whole:
 
 > Would someone writing this comment from scratch for the code at HEAD write it this way?
 
-It fails when piled-up asides bury the reason the code needs the
-comment, even where every sentence passes on its own or falls under
-Preserve. Length alone is not the target; a long comment passes when a
-reader changing the code needs all of it.
+It fails when asides that a reader changing the code can do without have
+piled up around its reason, even where every sentence passes on its own
+or falls under Preserve. A long comment passes when that reader needs
+all of it.
 
 # Input
 
@@ -66,9 +66,9 @@ judge committed content only.
   against the merge base). If `origin/HEAD` does not resolve, stop and
   report rather than guessing a base.
 - Within those added lines, only comment lines in source files and prose
-  in Markdown files. For a comment block the branch extended, read its
-  older lines too.
-- Out of scope: executable lines, lines the branch did not add, and
+  in Markdown files. The older lines of a comment block the branch
+  extended are in scope too.
+- Out of scope: executable lines, other lines the branch did not add, and
   anything outside the diff.
 
 # Report
@@ -120,7 +120,7 @@ for removal, never escalated.
 <PASS or FAIL>
 
 ## Findings
-- <path>:<line> — <the line> — <which Report rule it falls under> — <the rewrite, or "remove">
+- <path>:<line or range> — <the line, or the block's first line> — <which Report rule it falls under> — <the rewrite, or "remove"> — <for a patched block, the facts dropped>
 
 ## Preserved with reason
 - <path>:<line> — <why it passes the criterion>
