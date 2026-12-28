@@ -219,8 +219,9 @@ Launch all three in a single assistant message so they execute concurrently:
 
 - `/pr-selfcheck <PR number>` — PR body presentation review
 - the `narrative-checker` agent — process-record narration in the comments
-  and Markdown prose the branch added. Pass it the repository path and
-  the branch name, and nothing else
+  and Markdown prose the branch added, and the research trail in those
+  comments. Pass it the repository path and the branch name, and nothing
+  else
 - `gh pr checks --watch --fail-fast` — CI monitoring. Run with
   `run_in_background: true`
 
@@ -287,9 +288,10 @@ none to wait for.
      body is itself made of claims the next run judges
 1. Apply what the `narrative-checker` agent reported: each rewrite or
    removal, with an escalated line's rationale moved into the PR body
-   first. In a rule, skill, or agent definition, apply one only when it
-   keeps the instruction's meaning, and otherwise decline it in the
-   assistant message with the reason
+   first, and where it found no reason stated, the reason written in when
+   you know it. Decline one in the assistant message with the reason when
+   it drops a fact a reader changing the code needs or, in a rule, skill,
+   or agent definition, changes the instruction's meaning
 1. Fix issues found by the code review, CI failures
    (`gh run view --log-failed`), and what PR events ask for, and commit
    every fix so far. A dispatched implementer whose handback is unused
