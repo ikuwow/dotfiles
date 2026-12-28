@@ -219,8 +219,8 @@ Launch all three in a single assistant message so they execute concurrently:
 
 - `/pr-selfcheck <PR number>` — PR body presentation review
 - the `narrative-checker` agent — process-record narration in the comments
-  and Markdown prose the branch added, and comments that read as patched
-  together. Pass it the repository path and the branch name, and nothing
+  and Markdown prose the branch added, and the research trail in those
+  comments. Pass it the repository path and the branch name, and nothing
   else
 - `gh pr checks --watch --fail-fast` — CI monitoring. Run with
   `run_in_background: true`
@@ -333,8 +333,8 @@ Go to the Finalize step when all of these hold:
 
 The code review runs again only in a design-change round. After local
 fixes, the `narrative-checker` re-run catches narration in the new
-comments and prose and comments the fixes patched, and the
-`/pr-selfcheck` re-run catches drift between the body and the diff.
+comments and prose, and the `/pr-selfcheck` re-run catches drift between
+the body and the diff.
 
 ## 5. Finalize
 
