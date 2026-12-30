@@ -128,6 +128,17 @@ See each script for its exact steps.
 
 On Linux, the bootstrap process deploys symlinks and exits. Homebrew is not used on Linux in this project; shell configuration (`.bash_profile`, `.bashrc`) detects whether Homebrew is installed and skips all Homebrew-dependent setup when it is absent.
 
+### Skills in claude.ai
+
+`.claude-plugin/marketplace.json` publishes the skills listed in it as the `ikuwow-skills` plugin, which makes them available in claude.ai chat. To install it on an account:
+
+1. Open [Plugins](https://claude.ai/customize/plugins) on claude.ai or in the Claude desktop app (under **Customize** if the sidebar shows that instead)
+1. Select **Add > Add marketplace** and enter `ikuwow/dotfiles`
+1. Select `ikuwow-skills` in the list, then **Add**
+1. Turn on **Sync automatically** for the marketplace, so that a push to `main` updates the plugin
+
+The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same skills. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
+
 ### Claude Code Web
 
 When `CLAUDE_CODE_REMOTE=true` is detected (set automatically by Claude Code web), `bootstrap.sh` runs `bootstrap/claude-code-web.sh` instead of the full macOS setup. It installs a few packages missing from the default image, deploys the dotfile symlinks, and runs `scripts/claude-code-setup.sh` to register MCP servers and install Claude Code plugins. See those scripts for the exact list.
