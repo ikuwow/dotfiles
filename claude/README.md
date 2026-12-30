@@ -36,9 +36,11 @@ links back to the same sources:
 - `.claude/agents` → `claude/agents`
 
 A local session in this repository reaches each instruction file by both
-paths and loads it once. Threads run no hooks from a repository's
-`.claude/settings.json`; to use them, run the thread through Remote
-Control ([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)).
+paths and loads it once.
+
+Hooks run in a thread neither from `~/.claude/settings.json` nor from a
+repository's `.claude/settings.json`. To use them, run the thread through
+Remote Control ([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)).
 
 ## Setup script
 
