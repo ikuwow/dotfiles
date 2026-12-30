@@ -15,7 +15,8 @@ step), and the `pr-watch` plugin (the Create a PR step onward).
 
 ## Flow
 
-A design change in a later step returns to Check and review.
+A design change in a later step returns to Check and review, and a change
+that replaces the PR starts the flow again for the new one.
 
 ```mermaid
 flowchart LR
@@ -82,10 +83,24 @@ flowchart LR
   the fixes are no longer converging on their own. Surface the state and
   wait for a user instruction, answering further events and fixes still
   waiting for a fix round with replies and no push.
-- Run a design-change round whenever a design change is made in a fix
-  that no upcoming code review will cover, in any step and whatever
-  finding, event, or failure the fix answers, since no code
-  review has judged the new design
+- Replace a PR, closing it and opening a new one, when a design change
+  to it meets both conditions below, since the PR's commits and review
+  discussion would then be about a change nobody is proposing
+  - The conditions:
+    - It alters the problem the PR solves, what the PR delivers, or the
+      mechanism the PR chose
+    - Most of the PR's diff would be deleted or rewritten as a result
+  - The next principle defines a design change, so a local fix stays in
+    the PR however much of the diff it rewrites
+  - Check the conditions before editing files for the change, and again
+    before pushing it, whatever step it arises in
+  - To replace the PR, stop its watch and close it, then run this
+    workflow from the Start work step for the new PR, on a new branch
+  - Once the new PR exists, comment on the closed one with a link to it
+- Run a design-change round whenever a design change that does not replace
+  the PR is made in a fix that no upcoming code review will cover, in any
+  step and whatever finding, event, or failure the fix answers, since no
+  code review has judged the new design
   - A fix is a design change when it changes an interface or contract,
     the data flow, the split of responsibilities between files or
     components, or the mechanism the PR chose, or when it leaves the PR
@@ -296,9 +311,10 @@ none to wait for.
    (`gh run view --log-failed`), and what PR events ask for, and commit
    every fix so far. A dispatched implementer whose handback is unused
    takes the CI failure instead, under the push step below
-1. When any of the fixes is a design change that no upcoming code review
-   will cover, start the design-change round from Principles and skip
-   the remaining steps below
+1. When any of the fixes meets the conditions for replacing the PR,
+   replace it under Principles. Otherwise, when any is a design change
+   that no upcoming code review will cover, start the design-change round
+   from Principles. In both cases skip the remaining steps below
 1. Push the fixes in one push. An implementer taking a CI failure pushes
    them instead: hand the failure back under the handback bound in
    `implementer-dispatch.md`, wait for its completion report, and push
@@ -424,6 +440,8 @@ differences.
      `origin/<branch>` (no manual push in between).
    - Skip the push if either check fails; surface the conflict to the
      user.
+   - When the fix meets the conditions for replacing the PR, replace it
+     under Principles in place of the push.
 
 1. Read [pr-reaction.md](pr-reaction.md) on the first watch event,
    before any reply, resolve, or push, and react under it — it governs
