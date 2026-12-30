@@ -9,13 +9,17 @@
 # title is a line in the session's cache file. Only a synchronous SessionStart
 # or UserPromptSubmit hook can return sessionTitle
 # (https://code.claude.com/docs/en/hooks), so apply, a UserPromptSubmit hook,
-# sets the newest cached title on the next prompt. apply overwrites only a
-# title found in the cache file, which keeps one from /rename.
+# sets the newest cached title on the next prompt. apply overwrites a title
+# found in the cache file and leaves any other, such as one from /rename.
 set -u
 
 INPUT=$(cat)
 dir="${XDG_STATE_HOME:-$HOME/.local/state}/claude-session-titles"
 cache="$dir/$(jq -r .session_id <<<"$INPUT")"
+
+count_titles() {
+  if [ -e "$cache" ]; then wc -l <"$cache"; else echo 0; fi
+}
 
 case "$1" in
   apply)
@@ -28,14 +32,14 @@ case "$1" in
     fi
     ;;
   generate)
-    titles=0
-    [ -e "$cache" ] && titles=$(wc -l <"$cache")
+    titles=$(count_titles)
     [ "$titles" -ge 2 ] && exit 0
     mkdir -p "$dir"
     find "$dir" -type f -mtime +30 -delete
 
     # Typed prompts only: tool results, reminders, and notifications are
-    # arrays, meta entries, or start with a tag. One JSON string per line
+    # arrays, meta entries, or start with a tag. One JSON string per
+    # line, so that wc -l counts prompts
     prompts=$(jq -c 'select(.type == "user" and .isMeta != true
         and (.message.content | type) == "string"
         and (.message.content | startswith("<") | not))
@@ -78,7 +82,9 @@ PROMPT_END
     # and the next Stop retries
     raw=$(timeout 60 claude -p "$PROMPT" --model sonnet --safe-mode --no-session-persistence --tools "") || exit 0
     read -r title < <(grep -m1 '[^[:space:]]' <<<"$raw")
-    if [ -n "$title" ]; then
+    # A title that another Stop wrote during the call stays the only one, so
+    # that the title after the third prompt still has its turn
+    if [ -n "$title" ] && [ "$(count_titles)" -eq "$titles" ]; then
       printf '%s\n' "$title" >>"$cache"
     fi
     ;;
