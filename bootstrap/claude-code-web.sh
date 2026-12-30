@@ -21,19 +21,13 @@ scripts/deploy.sh
 mkdir -p "$HOME/.local/bin"
 find "$HOME/bin/" -maxdepth 1 -type l -exec ln -fns {} "$HOME/.local/bin/" \;
 
-# Threads of a claude.ai project do not read instructions, rules, or agents
-# from ~/.claude, but read them from .claude in the directory that holds the
-# repository checkouts. The files there are copies because Claude Code skips
-# a rule that links outside the working directory, and ~/.claude links to
-# them so that a session reading both places loads each file once.
-workspace_claude="/home/user/.claude"
-mkdir -p "$workspace_claude/rules" "$workspace_claude/agents"
-cp AIRULES.md "$workspace_claude/CLAUDE.md"
-cp claude/rules/*.md "$workspace_claude/rules/"
-cp claude/agents/*.md "$workspace_claude/agents/"
-ln -fns "$workspace_claude/CLAUDE.md" "$HOME/.claude/CLAUDE.md"
-ln -fns "$workspace_claude"/rules/*.md "$HOME/.claude/rules/"
-ln -fns "$workspace_claude"/agents/*.md "$HOME/.claude/agents/"
+# The ikuwow-cloud plugin delivers the rules, agents, and hooks to cloud
+# sessions, because a thread of a claude.ai project does not read them from
+# ~/.claude. An ordinary cloud session reads both, so the copies in
+# ~/.claude go, and so does the setting that keeps the plugin off on a Mac.
+rm "$HOME/.claude/CLAUDE.md" "$HOME/.claude/settings.json"
+rm -r "$HOME/.claude/rules" "$HOME/.claude/agents"
+jq 'del(.hooks, .enabledPlugins["ikuwow-cloud@synced"])' claude/settings.json > "$HOME/.claude/settings.json"
 
 # Register MCP servers and install plugins
 # (user-level .mcp.json and enabledPlugins are not applied automatically in remote sessions)

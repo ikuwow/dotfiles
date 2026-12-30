@@ -14,7 +14,7 @@ here only takes effect after a corresponding line is added to
 | `settings.json`               | `~/.claude/settings.json`         | Permissions (`allow` / `ask` / `deny`), hooks, env. Schema: <https://json.schemastore.org/claude-code-settings.json>. |
 | `statusline-command.sh`       | `~/.claude/statusline-command.sh` | Renders the status line.                                                                                      |
 | `../AIRULES.md`               | `~/.claude/CLAUDE.md`             | Global instructions Claude reads on every session. Also linked to `~/.codex/AGENTS.md`. |
-| `agents/*.md`                 | `~/.claude/agents/*.md`           | Subagent definitions.                                                                                         |
+| `../claude-plugins/ikuwow-cloud/agents/*.md` | `~/.claude/agents/*.md`           | Subagent definitions.                                                                                         |
 | `hooks/*` (`! test_*`)        | `~/.claude/hooks/*`               | Hook scripts. Test fixtures under `hooks/test_*` are intentionally excluded.                                  |
 | `rules/*.md`                  | `~/.claude/rules/*.md`            | Topic-scoped rule files (development practice, execution judgment, git, GitHub, rule authoring, etc.).        |
 | `skills/<name>/`              | `~/.claude/skills/<name>/`        | Skills. Each directory symlinked as a whole.                                                                  |
@@ -23,12 +23,14 @@ here only takes effect after a corresponding line is added to
 The `# Claude Code` block in `scripts/deploy.sh` is the authoritative
 version of this table — keep them in sync when adding new entries.
 
-## Claude Code web
+## Cloud sessions
 
-`bootstrap/claude-code-web.sh` copies `AIRULES.md`, `rules/`, and
-`agents/` to `/home/user/.claude/`, and points the `~/.claude/` links at
-the copies. Threads of a claude.ai project read that directory for every
-repository, and do not read these files from `~/.claude/`.
+The [`ikuwow-cloud`](../claude-plugins/ikuwow-cloud/README.md) plugin
+delivers the rules, agents, and hooks to Claude Code cloud sessions, so
+`bootstrap/claude-code-web.sh` removes them from `~/.claude/` there.
+After editing `hooks` in `settings.json`, run
+`scripts/build_cloud_hooks.sh`, which writes them to the plugin. CI fails
+when the two differ.
 
 ## Setup script
 

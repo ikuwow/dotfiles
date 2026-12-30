@@ -443,7 +443,8 @@
     "security-guidance@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
     "pr-watch@ikuwow-dotfiles": true,
-    "ikuwow-skills@synced": false
+    "ikuwow-skills@synced": false,
+    "ikuwow-cloud@synced": false
   },
   "extraKnownMarketplaces": {
     "openai-codex": {

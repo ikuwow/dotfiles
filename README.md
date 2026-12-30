@@ -141,6 +141,8 @@ The plugin belongs to the account, so its skills are also available in the mobil
 
 ### Claude Code Web
 
+Cloud sessions get the rules, agents, and hooks from the [`ikuwow-cloud` plugin](claude-plugins/ikuwow-cloud/README.md), so add it to the claude.ai account with the steps in [Skills in claude.ai](#skills-in-claudeai), selecting `ikuwow-cloud`.
+
 When `CLAUDE_CODE_REMOTE=true` is detected (set automatically by Claude Code web), `bootstrap.sh` runs `bootstrap/claude-code-web.sh` instead of the full macOS setup. It installs a few packages missing from the default image, deploys the dotfile symlinks, and runs `scripts/claude-code-setup.sh` to register MCP servers and install Claude Code plugins. See those scripts for the exact list.
 
 Use this as the Claude Code web setup script:

@@ -18,13 +18,19 @@ jobs:
           find xdg-config/git/hooks/ -type f -exec shellcheck {} +
           find gh-extensions/ -type f ! -name '*.md' ! -name 'LICENSE' -exec shellcheck {} +
           shellcheck --exclude SC2148 .bash_profile .bashrc
+  cloud-hooks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compare the ikuwow-cloud hooks with claude/settings.json
+        run: scripts/build_cloud_hooks.sh --check
   python-doctest:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
       - name: doctest
         run: |
-          for f in claude/hooks/*.py; do
+          for f in claude/hooks/*.py claude-plugins/ikuwow-cloud/scripts/*.py; do
             echo "Testing $f"
             python3 -m doctest "$f"
           done
