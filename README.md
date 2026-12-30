@@ -84,7 +84,7 @@ dotfiles/
 ├── xdg-config/     # XDG config files → ~/.config/
 ├── claude/         # Claude Code settings → ~/.claude/
 ├── .claude-plugin/ # Plugin marketplace for claude.ai: selected skills and the ikuwow-cloud plugin
-├── claude-plugins/ # Claude Code plugin marketplace, installed by scripts/claude-code-setup.sh
+├── claude-plugins/ # Claude Code plugins: pr-watch (scripts/claude-code-setup.sh) and ikuwow-cloud (.claude-plugin/)
 ├── codex/          # Codex CLI rules → ~/.codex/
 ├── hammerspoon/    # Hammerspoon config → ~/.hammerspoon/
 ├── userscripts/    # Safari userscripts loaded by the Userscripts extension
