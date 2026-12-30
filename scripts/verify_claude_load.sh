@@ -1,15 +1,29 @@
 #!/bin/bash
 
-# Verify that Claude Code loads what deploy.sh linked under ~/.claude/ and a
-# plugin that claude-code-setup.sh installed. verify_deploy.sh checks only
-# that the links exist.
+# Verify that Claude Code loads the CLAUDE.md, rules, agents, skills, and
+# settings.json of this repository, and a plugin that claude-code-setup.sh
+# installed. verify_deploy.sh checks only the deployed files, not whether
+# Claude Code loads them.
 # `/context` runs locally, so this needs no login and calls no model.
-# It exits 0 even when a file fails to load, hence the check on its output.
+# It exits 0 even when a file fails to load, hence the checks on its output.
 
 set -eu
 
-context=$(claude -p '/context' </dev/null)
+DOTPATH="$HOME/dotfiles"
+warnings=$(mktemp)
+
+# A project's own files would add warnings and rows, so run outside of one
+cd "$HOME"
+context=$(claude -p '/context' </dev/null 2>"$warnings")
 errors=0
+
+# A hook event or permission rule in settings.json that Claude Code skips
+# shows up only here
+if [ -s "$warnings" ]; then
+  echo "FAIL: claude printed warnings:"
+  cat "$warnings"
+  errors=$((errors + 1))
+fi
 
 check_loaded() {
   local label="$1" row="$2"
@@ -22,23 +36,25 @@ check_loaded() {
 }
 
 check_loaded "CLAUDE.md" "| User | $HOME/.claude/CLAUDE.md |"
-for path in "$HOME"/.claude/rules/*.md; do
+for path in "$DOTPATH"/claude/rules/*.md; do
   name=$(basename "$path")
   check_loaded "rule $name" "/rules/$name |"
 done
-for path in "$HOME"/.claude/agents/*.md; do
+for path in "$DOTPATH"/claude/agents/*.md; do
   name=$(basename "$path" .md)
   check_loaded "agent $name" "| $name | User |"
 done
-for path in "$HOME"/.claude/skills/*/; do
+# A skill whose frontmatter does not parse stays listed without its
+# description, at "< 20" tokens instead of "~<count>"
+for path in "$DOTPATH"/claude/skills/*/; do
   name=$(basename "$path")
-  check_loaded "skill $name" "| $name | User |"
+  check_loaded "skill $name" "| $name | User | ~"
 done
-# Plugins load only while settings.json parses, so this row covers both.
+# Plugins load only while settings.json loads, so this row covers both
 check_loaded "plugin pr-watch" "| pr-watch:watch | Plugin (pr-watch) |"
 
 if [ "$errors" -gt 0 ]; then
-  echo "FAILED: $errors item(s) not loaded. Output of /context:"
+  echo "FAILED: $errors check(s) failed. Output of /context:"
   echo "$context"
   exit 1
 fi
