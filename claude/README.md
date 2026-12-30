@@ -36,11 +36,15 @@ links back to the same sources:
 - `.claude/agents` → `claude/agents`
 
 A local session in this repository reaches each instruction file by both
-paths and loads it once.
+paths and loads it once. A cloud session outside a project can load two
+copies, since `~/.claude/` there points at the setup script's own clone
+in `~/dotfiles`.
 
-Hooks run in a thread neither from `~/.claude/settings.json` nor from a
-repository's `.claude/settings.json`. To use them, run the thread through
-Remote Control ([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)).
+Threads do not run hooks from a repository's `.claude/settings.json`
+([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects#what-threads-pick-up-from-your-repositories)),
+and the hooks in `~/.claude/settings.json` were seen not to run there
+either (Claude Code 2.1.358). To use hooks, run the thread through Remote
+Control.
 
 ## Setup script
 
