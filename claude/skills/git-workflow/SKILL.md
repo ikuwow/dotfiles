@@ -82,10 +82,18 @@ flowchart LR
   the fixes are no longer converging on their own. Surface the state and
   wait for a user instruction, answering further events and fixes still
   waiting for a fix round with replies and no push.
-- Run a design-change round whenever a design change is made in a fix
-  that no upcoming code review will cover, in any step and whatever
-  finding, event, or failure the fix answers, since no code
-  review has judged the new design
+- When a PR changes direction, close it and open a new PR, since the old
+  one's commits and review discussion are about an approach the new
+  direction drops
+  - A PR changes direction when it takes on a different goal, or when
+    little of its diff would remain
+  - Close it before any push of the new direction, then run this workflow
+    again from the Start work step, and comment on the closed PR with a
+    link to the new one
+- Run a design-change round whenever a design change that keeps the PR's
+  direction is made in a fix that no upcoming code review will cover, in
+  any step and whatever finding, event, or failure the fix answers, since
+  no code review has judged the new design
   - A fix is a design change when it changes an interface or contract,
     the data flow, the split of responsibilities between files or
     components, or the mechanism the PR chose, or when it leaves the PR
