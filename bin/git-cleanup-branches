@@ -12,14 +12,20 @@
 # Worktrees attached to removable branches are removed first, without
 # --force; a dirty worktree skips that branch and the loop continues.
 # Clean detached-HEAD worktrees are removed too. Either kind is kept when
-# it holds work that git does not count as a change. Worktrees with
-# initialized submodules are listed for removal by hand, and a listed
-# branch worktree's branch goes on the next run after that removal.
+# it holds an operation in progress, files flagged to hide their changes,
+# or commits only it refers to; ignored files are deleted with it. Of the
+# rest, worktrees with initialized submodules are listed for removal by
+# hand, and a listed branch worktree's branch goes on the next run after
+# that removal.
 #
 # Origin of the squash-merge detection trick:
 # https://github.com/not-an-aardvark/git-delete-squashed#sh
 
 set -euo pipefail
+
+# As a `!` alias in a linked worktree, this script inherits a GIT_DIR that
+# would point every `git -C <worktree>` below at that worktree instead.
+unset GIT_DIR GIT_WORK_TREE
 
 if [ -n "$(git status --porcelain)" ]; then
   echo "git-cleanup-branches: uncommitted changes present; commit or stash first." >&2
@@ -70,9 +76,8 @@ has_submodules() {
   grep -q '^[^-]' <<<"$status"
 }
 
-# A clean `git status` does not rule out an operation in progress: a rebase
-# stopped at an `edit` or `break`, or a cherry-pick with commits left to
-# pick. A failed check counts as an operation in progress.
+# An operation can be in progress with no changed files, such as a rebase
+# stopped at an `edit` or a cherry-pick with commits left to pick.
 operation_in_progress() {
   local wt="$1" state path
   for state in rebase-merge rebase-apply sequencer MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD BISECT_LOG; do
@@ -86,13 +91,15 @@ operation_in_progress() {
 
 # `git worktree remove` without --force refuses a worktree with changes, but
 # deletes the work below along with the worktree. Succeeds when the worktree
-# holds none of it, and otherwise prints which one it holds:
+# holds none of it, and otherwise prints the first kind found:
 #   - a rebase, merge, cherry-pick, revert, or bisect in progress
 #   - a tracked file marked skip-worktree or assume-unchanged, which hides
 #     its local changes from git
 #   - a commit that HEAD or refs/worktree/* reach and no branch, tag, or
 #     remote-tracking ref holds, since per-worktree refs go with the
-#     worktree
+#     worktree. The branch being cleaned up counts as holding its commits,
+#     though a squash leaves only their combined content in the default
+#     branch
 # A check that fails counts as holding work.
 holds_no_hidden_work() {
   local wt="$1" flags unshared
@@ -111,6 +118,8 @@ holds_no_hidden_work() {
   fi
 }
 
+# Call only after holds_no_hidden_work succeeds, since the --force suggested
+# here would discard that work.
 candidate_count=0
 list_candidate() {
   local wt="$1" what="$2"
@@ -150,8 +159,6 @@ while read -r branch; do
 
   wt_path=$(lookup_worktree "$branch")
   if [ -n "$wt_path" ]; then
-    # Checked before the submodule listing, so the --force it suggests never
-    # drops work this check would have kept.
     if ! reason=$(holds_no_hidden_work "$wt_path"); then
       echo "git-cleanup-branches: skip '$branch' (worktree at $wt_path: $reason)" >&2
       continue
@@ -183,7 +190,6 @@ done < <(git for-each-ref refs/heads/ '--format=%(refname:short)')
 detached_count=0
 while read -r wt_path; do
   [ -z "$wt_path" ] && continue
-  # Checked before the submodule listing for the same reason as above.
   if ! reason=$(holds_no_hidden_work "$wt_path"); then
     echo "git-cleanup-branches: keep detached worktree at $wt_path ($reason)" >&2
     continue
