@@ -15,10 +15,10 @@
 # of branches whose pull requests all closed without merging, while those
 # branches stay. Any of these worktrees is kept when it holds an operation
 # in progress, files flagged to hide their changes, commits only it refers
-# to, or another worktree; ignored files are deleted with it. A worktree with initialized
-# submodules is removed when they hold nothing to lose either, and listed
-# for removal by hand otherwise. A listed branch worktree's branch goes on
-# the next run after that removal.
+# to, or another worktree; ignored files are deleted with it. A worktree
+# with initialized submodules is removed when they hold nothing to lose
+# either, and listed for removal by hand otherwise. A listed branch
+# worktree's branch goes on the next run after that removal.
 #
 # Origin of the squash-merge detection trick:
 # https://github.com/not-an-aardvark/git-delete-squashed#sh
@@ -124,16 +124,23 @@ has_submodules() {
   grep -q '^[^-]' <<<"$status"
 }
 
-# Succeeds when removing the worktree with --force loses nothing its
-# submodules hold. The files are checked in each initialized submodule. The
-# commits are checked in every git dir under the worktree's admin dir, since
-# those go too, and a submodule that was deinitialized or that another
-# branch has keeps its git dir there. A commit counts as safe on a
-# remote-tracking branch; the reflog counts as holding one, since a
-# submodule's commits are often made on a detached HEAD. A check that fails
-# counts as having something to lose.
+# Succeeds when every commit a git dir's refs, stash, worktrees, and reflogs
+# reach is on a remote-tracking branch. The reflogs count because commits in
+# a submodule are often made on a detached HEAD.
+all_commits_pushed() {
+  local unpushed
+  unpushed=$(git --git-dir="$1" rev-list -n1 --all --reflog HEAD --not --remotes) || return 1
+  [ -z "$unpushed" ]
+}
+
+# Succeeds when removing the worktree with --force loses no change and no
+# commit of its submodules. An initialized submodule can keep its git dir in
+# its own directory. The worktree's admin dir holds the other git dirs,
+# including those of submodules that were deinitialized or that only another
+# branch has, and all of them go with the worktree. A check that fails counts
+# as having something to lose.
 submodules_hold_nothing() {
-  local wt="$1" changes paths sub admin objects unpushed
+  local wt="$1" changes paths sub gitdir admin
   changes=$(git -C "$wt" status --porcelain --untracked-files=normal --ignore-submodules=none) || return 1
   [ -z "$changes" ] || return 1
   # shellcheck disable=SC2016 # expanded by the shell foreach runs
@@ -143,13 +150,17 @@ submodules_hold_nothing() {
     changes=$(git -C "$sub" status --porcelain --untracked-files=normal --ignore-submodules=none) || return 1
     [ -z "$changes" ] || return 1
     holds_no_hidden_work "$sub" >/dev/null || return 1
+    gitdir=$(git -C "$sub" rev-parse --absolute-git-dir) || return 1
+    all_commits_pushed "$gitdir" || return 1
   done <<<"$paths"
   admin=$(git -C "$wt" rev-parse --absolute-git-dir) || return 1
   paths=$(find "$admin/modules" -type d -name objects) || return 1
   [ -n "$paths" ] || return 1
-  while read -r objects; do
-    unpushed=$(git --git-dir="${objects%/objects}" rev-list -n1 --all --reflog HEAD --not --remotes) || return 1
-    [ -z "$unpushed" ] || return 1
+  while read -r gitdir; do
+    gitdir=${gitdir%/objects}
+    # Git LFS keeps an `objects` directory of its own inside a git dir.
+    [ -e "$gitdir/HEAD" ] || continue
+    all_commits_pushed "$gitdir" || return 1
   done <<<"$paths"
 }
 
@@ -172,7 +183,8 @@ remove_worktree() {
     fi
     git worktree remove --force "$wt" && return 0
   else
-    git worktree remove "$wt" && return 0
+    # The refusal follows this setting, which can hide untracked files.
+    git -c status.showUntrackedFiles=normal worktree remove "$wt" && return 0
   fi
   echo "git-cleanup-branches: keep $what at $wt (not removable; uncommitted changes?)" >&2
   return 1
