@@ -83,19 +83,22 @@ flowchart LR
   the fixes are no longer converging on their own. Surface the state and
   wait for a user instruction, answering further events and fixes still
   waiting for a fix round with replies and no push.
-- Replace a PR, closing it and opening a new one, when a change to it
-  meets both conditions below, since the PR's commits and review
+- Replace a PR, closing it and opening a new one, when a design change
+  to it meets both conditions below, since the PR's commits and review
   discussion would then be about a change nobody is proposing
   - The conditions:
     - It alters the problem the PR solves, what the PR delivers, or the
       mechanism the PR chose
     - Most of the PR's diff would be deleted or rewritten as a result
-  - A change that meets one of them or neither stays in the PR, as a
-    design change or a local fix under the next principle
-  - Check the conditions before any push of the change, whatever step it
-    arises in
-  - To replace the PR, stop its watch and close it, then run this
-    workflow from the Start work step for the new PR
+  - Every other change stays in the PR under the next principle, which
+    defines a design change: a design change that meets one condition or
+    neither, and a local fix however much of the diff it rewrites
+  - Check the conditions before editing files for the change, and again
+    before pushing it, whatever step it arises in
+  - To replace the PR, stop its watch or state poll and any implementer
+    working on its branch, close it, then run this workflow from the
+    Start work step for the new PR, on a new branch that takes over what
+    still applies from the old one
   - Once the new PR exists, comment on the closed one with a link to it
 - Run a design-change round whenever a design change that does not replace
   the PR is made in a fix that no upcoming code review will cover, in any
@@ -312,9 +315,9 @@ none to wait for.
    every fix so far. A dispatched implementer whose handback is unused
    takes the CI failure instead, under the push step below
 1. When any of the fixes meets the conditions for replacing the PR,
-   replace it under Principles, and when any is a design change that no
-   upcoming code review will cover, start the design-change round from
-   Principles; in both cases skip the remaining steps below
+   replace it under Principles. Otherwise, when any is a design change
+   that no upcoming code review will cover, start the design-change round
+   from Principles. In both cases skip the remaining steps below
 1. Push the fixes in one push. An implementer taking a CI failure pushes
    them instead: hand the failure back under the handback bound in
    `implementer-dispatch.md`, wait for its completion report, and push
