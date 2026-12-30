@@ -82,19 +82,26 @@ flowchart LR
   the fixes are no longer converging on their own. Surface the state and
   wait for a user instruction, answering further events and fixes still
   waiting for a fix round with replies and no push.
-- When a PR changes direction, close it and open a new PR, since the old
-  one's commits and review discussion are about an approach the new
-  direction drops
-  - A PR changes direction when it takes on a different goal, or when a
-    design change as defined below would leave little of its diff
-  - Stop the PR's watch and close it before any push of the new
-    direction, then run this workflow from the Start work step for the
-    new PR
+- Close a PR and open a new one in its place only in the two cases below,
+  since its commits and review discussion would then be about a change
+  nobody is proposing. Every other change stays in the PR
+  - Its goal is replaced: the problem its body gives as the purpose is no
+    longer the one being solved
+  - Its core is replaced: the approach it takes, or the main thing it
+    delivers, gives way to another, and most of its diff would be deleted
+    or rewritten as a result
+    - Replaced: a plugin delivers the files where the PR had a setup
+      script copy them
+    - Stays: one of several parts is dropped, an interface is reshaped,
+      or review findings reword every line of a small PR
+  - To replace it, stop its watch and close it before any push of the new
+    change, then run this workflow from the Start work step for the new
+    PR
   - Once the new PR exists, comment on the closed one with a link to it
-- Run a design-change round whenever a design change that keeps the PR's
-  direction is made in a fix that no upcoming code review will cover, in
-  any step and whatever finding, event, or failure the fix answers, since
-  no code review has judged the new design
+- Run a design-change round whenever a design change that does not replace
+  the PR is made in a fix that no upcoming code review will cover, in any
+  step and whatever finding, event, or failure the fix answers, since no
+  code review has judged the new design
   - A fix is a design change when it changes an interface or contract,
     the data flow, the split of responsibilities between files or
     components, or the mechanism the PR chose, or when it leaves the PR
