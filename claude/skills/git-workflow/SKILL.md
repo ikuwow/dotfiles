@@ -90,15 +90,12 @@ flowchart LR
     - It alters the problem the PR solves, what the PR delivers, or the
       mechanism the PR chose
     - Most of the PR's diff would be deleted or rewritten as a result
-  - Every other change stays in the PR under the next principle, which
-    defines a design change: a design change that meets one condition or
-    neither, and a local fix however much of the diff it rewrites
+  - The next principle defines a design change, so a local fix stays in
+    the PR however much of the diff it rewrites
   - Check the conditions before editing files for the change, and again
     before pushing it, whatever step it arises in
-  - To replace the PR, stop its watch or state poll and any implementer
-    working on its branch, close it, then run this workflow from the
-    Start work step for the new PR, on a new branch that takes over what
-    still applies from the old one
+  - To replace the PR, stop its watch and close it, then run this
+    workflow from the Start work step for the new PR, on a new branch
   - Once the new PR exists, comment on the closed one with a link to it
 - Run a design-change round whenever a design change that does not replace
   the PR is made in a fix that no upcoming code review will cover, in any
