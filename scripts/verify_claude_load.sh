@@ -40,7 +40,7 @@ for path in "$DOTPATH"/claude/rules/*.md; do
   name=$(basename "$path")
   check_loaded "rule $name" "/rules/$name |"
 done
-for path in "$DOTPATH"/claude/agents/*.md; do
+for path in "$DOTPATH"/claude-plugins/ikuwow-cloud/agents/*.md; do
   name=$(basename "$path" .md)
   check_loaded "agent $name" "| $name | User |"
 done
