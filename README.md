@@ -132,10 +132,10 @@ On Linux, the bootstrap process deploys symlinks and exits. Homebrew is not used
 
 `.claude-plugin/marketplace.json` publishes the skills listed in it as the `ikuwow-skills` plugin, which makes them available in claude.ai chat. To install it on an account:
 
-1. Open [Plugins](https://claude.ai/customize/plugins) on claude.ai or in the Claude desktop app (under **Customize** if the sidebar shows that instead)
-1. Select **Add > Add marketplace** and enter `ikuwow/dotfiles`
-1. Select `ikuwow-skills` in the list, then **Add**
-1. Turn on **Sync automatically** for the marketplace, so that a push to `main` updates the plugin
+1. Open [Plugins](https://claude.ai/customize/plugins) on claude.ai or in the Claude desktop app (under "Customize" if the sidebar shows that instead)
+1. Select "Add" > "Add marketplace" and enter `ikuwow/dotfiles`
+1. Select `ikuwow-skills` in the list, then "Add"
+1. Turn on "Sync automatically" for the marketplace, so that a push to `main` updates the plugin
 
 The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same skills. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
 
