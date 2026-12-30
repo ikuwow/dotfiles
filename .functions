@@ -50,7 +50,7 @@ prompts() {
     PS1='\n┌─ localhost: \W\$ '
   fi
 
-  export PROMPT_COMMAND="prompt_aws;prompt_gc;$PROMPT_COMMAND"
+  PROMPT_COMMAND="prompt_aws;prompt_gc;$PROMPT_COMMAND"
 
   if [ "$(command -v __git_ps1)" ]; then
     # shellcheck disable=2016
