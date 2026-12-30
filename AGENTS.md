@@ -25,8 +25,8 @@ are symlinks pointing to files in this repository.
 This repository is deployed to the user's Macs and to Claude Code cloud
 environments (sessions on claude.ai, including threads of a project),
 where `bootstrap/claude-code-web.sh` sets it up. In both, `AIRULES.md`
-and the files under `claude/` serve sessions in every repository the
-user works in.
+and the files under `claude/` are meant for sessions in every repository
+the user works in.
 
 - Make a change to those files take effect in both environments and in
   sessions on other repositories, since one that works only on a Mac or
