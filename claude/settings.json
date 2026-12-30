@@ -442,7 +442,8 @@
     "hookify@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
-    "pr-watch@ikuwow-dotfiles": true
+    "pr-watch@ikuwow-dotfiles": true,
+    "ikuwow-skills@synced": false
   },
   "extraKnownMarketplaces": {
     "openai-codex": {

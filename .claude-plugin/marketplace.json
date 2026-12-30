@@ -1,0 +1,19 @@
+{
+  "name": "ikuwow-web",
+  "description": "Personal skills for claude.ai, changed without notice",
+  "owner": {
+    "name": "ikuwow"
+  },
+  "plugins": [
+    {
+      "name": "ikuwow-skills",
+      "source": "./claude/skills",
+      "description": "Personal skills",
+      "skills": [
+        "./technical-writing",
+        "./rule-edit",
+        "./pr-issue-writing"
+      ]
+    }
+  ]
+}
