@@ -23,6 +23,23 @@ here only takes effect after a corresponding line is added to
 The `# Claude Code` block in `scripts/deploy.sh` is the authoritative
 version of this table — keep them in sync when adding new entries.
 
+## Project cloud threads
+
+A cloud thread in a claude.ai project does not put `~/.claude/CLAUDE.md`,
+`~/.claude/rules/`, or `~/.claude/agents/` into its context, although
+`bootstrap/claude-code-web.sh` deploys them. It reads the `.claude/`
+directory of each attached repository, so this repository's `.claude/`
+links back to the same sources:
+
+- `.claude/CLAUDE.md` → `AIRULES.md`
+- `.claude/rules` → `claude/rules`
+- `.claude/agents` → `claude/agents`
+
+A local session in this repository reaches each instruction file by both
+paths and loads it once. Threads run no hooks from a repository's
+`.claude/settings.json`; to use them, run the thread through Remote
+Control ([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects.md#what-threads-pick-up-from-your-repositories)).
+
 ## Setup script
 
 MCP server registration and plugin installation are NOT done by symlink.
