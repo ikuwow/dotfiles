@@ -82,6 +82,7 @@ dotfiles/
 ├── bin/            # Custom executable scripts → ~/bin/
 ├── xdg-config/     # XDG config files → ~/.config/
 ├── claude/         # Claude Code settings → ~/.claude/
+├── .claude-plugin/ # Plugin marketplace for claude.ai, listing selected skills from claude/skills/
 ├── claude-plugins/ # Claude Code plugin marketplace, installed by scripts/claude-code-setup.sh
 ├── codex/          # Codex CLI rules → ~/.codex/
 ├── hammerspoon/    # Hammerspoon config → ~/.hammerspoon/
@@ -126,6 +127,17 @@ See each script for its exact steps.
 - Linux: Symlink deployment only
 
 On Linux, the bootstrap process deploys symlinks and exits. Homebrew is not used on Linux in this project; shell configuration (`.bash_profile`, `.bashrc`) detects whether Homebrew is installed and skips all Homebrew-dependent setup when it is absent.
+
+### Skills in claude.ai
+
+`.claude-plugin/marketplace.json` publishes the skills listed in it as the `ikuwow-skills` plugin, which makes them available in claude.ai chat. To install it on an account:
+
+1. Open [Plugins](https://claude.ai/customize/plugins) on claude.ai or in the Claude desktop app (under "Customize" if the sidebar shows that instead)
+1. Select "Add" > "Add marketplace" and enter `ikuwow/dotfiles`
+1. Select `ikuwow-skills` in the list, then "Add"
+1. Turn on "Sync automatically" for the marketplace, so that a push to `main` updates the plugin
+
+The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same skills. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
 
 ### Claude Code Web
 
