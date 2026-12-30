@@ -30,3 +30,22 @@ jobs:
           fi
       - name: Verify deploy
         run: ~/dotfiles/scripts/verify_deploy.sh
+  claude-code-web:
+    # Same OS version as a cloud session
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        # A cloud session runs its setup script as root
+        shell: sudo -H --preserve-env=BRANCH,CLAUDE_CODE_REMOTE bash -e {0}
+    env:
+      CLAUDE_CODE_REMOTE: 'true'
+    steps:
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Bootstrap
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          curl -L "https://raw.githubusercontent.com/ikuwow/dotfiles/${BRANCH}/bootstrap.sh" | bash -s -- "${BRANCH}"
+      - name: Verify Claude Code loads the deployed files
+        run: ~/dotfiles/scripts/verify_claude_load.sh
