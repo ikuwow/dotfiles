@@ -20,6 +20,18 @@ are symlinks pointing to files in this repository.
   `~/.codex/`, etc.) generally require a permission prompt
 - Check `scripts/deploy.sh` for the full list of symlink mappings
 
+## Target Environments
+
+The user's Macs come first, then Claude Code cloud environments
+(including project threads) and Linux machines.
+
+- Design for the Mac, and prefer an option that also works in the
+  others. Where that takes a mechanism only they need, keep it minimal
+  or leave the gap and name it in the PR body
+- The agent configuration (`AIRULES.md`, `claude/`, MCP servers,
+  plugins) serves every repository the user works in, so make a change
+  to it take effect outside this repository too
+
 ## Git Workflow
 
 - Always create a branch before making changes. When the user explicitly requests direct work on main, proceed after the default-branch guard hook's first deny — its retry is sanctioned for the rest of the session
@@ -67,8 +79,8 @@ tracked config.
 
 This repository is a personal dotfiles repo. Scripts here may assume:
 
-- The host environment (PATH, brew packages like coreutils, shell,
-  editor) is set up by this repository's own bootstrap. Probing for
+- The host environment (PATH, shell, editor, and on a Mac brew packages
+  like coreutils) is set up by this repository's own bootstrap. Probing for
   `gtimeout` vs `timeout` vs no-timeout fallback is over-engineering —
   assume `timeout` is on PATH.
 - "Best-effort" failure is acceptable for discretionary helpers. Let
