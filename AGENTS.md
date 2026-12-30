@@ -22,18 +22,26 @@ are symlinks pointing to files in this repository.
 
 ## Target Environments
 
-This repository is deployed to the user's Macs and to Claude Code cloud
-environments (sessions on claude.ai, including threads of a project),
-where `bootstrap/claude-code-web.sh` sets it up. In both, `AIRULES.md`,
-the files under `claude/`, and the MCP servers and plugins that
-`scripts/claude-code-setup.sh` sets up are meant for sessions in every
-repository the user works in.
+This repository serves these environments, in order of priority:
 
-- Make a change to any of these take effect in both environments and in
-  sessions on other repositories, since one that works only on a Mac or
-  only in this repository leaves the remaining sessions without it
-- When a change cannot reach one of those environments or other
-  repositories, name the gap in the PR body
+1. The user's Macs
+1. Claude Code cloud environments (sessions on claude.ai, including
+   threads of a project), which `bootstrap/claude-code-web.sh` sets up,
+   and Linux machines, where the bootstrap only deploys the symlinks
+
+Weigh a design by that order:
+
+- Choose what works best on a Mac, and keep support for the other
+  environments from making the Mac setup worse or harder to maintain
+- Among designs that serve a Mac equally well, choose the one that also
+  works in the other environments
+- Where reaching the other environments would take a mechanism of its
+  own, keep it small or leave the gap, and name a gap in the PR body
+
+In each environment, `AIRULES.md`, the files under `claude/`, and the
+MCP servers and plugins that `scripts/claude-code-setup.sh` sets up are
+meant for sessions in every repository the user works in, so a change to
+them that works only in this repository is incomplete.
 
 ## Git Workflow
 
@@ -86,8 +94,8 @@ This repository is a personal dotfiles repo. Scripts here may assume:
   editor) is set up by this repository's own bootstrap. Probing for
   `gtimeout` vs `timeout` vs no-timeout fallback is over-engineering —
   assume `timeout` is on PATH.
-  - A cloud environment has no Homebrew: a script that also runs there
-    can assume the default image and what
+  - Homebrew packages are present only on a Mac: a script that also runs
+    in a cloud environment can assume the default image and what
     `bootstrap/claude-code-web.sh` installs
 - "Best-effort" failure is acceptable for discretionary helpers. Let
   bash propagate errors under `set -eu` so the user sees the real
