@@ -24,14 +24,16 @@ are symlinks pointing to files in this repository.
 
 This repository is deployed to the user's Macs and to Claude Code cloud
 environments (sessions on claude.ai, including threads of a project),
-where `bootstrap/claude-code-web.sh` sets it up. In both, `AIRULES.md`
-and the files under `claude/` are meant for sessions in every repository
-the user works in.
+where `bootstrap/claude-code-web.sh` sets it up. In both, `AIRULES.md`,
+the files under `claude/`, and the MCP servers and plugins that
+`scripts/claude-code-setup.sh` sets up are meant for sessions in every
+repository the user works in.
 
-- Make a change to those files take effect in both environments and in
+- Make a change to any of these take effect in both environments and in
   sessions on other repositories, since one that works only on a Mac or
   only in this repository leaves the remaining sessions without it
-- When a change cannot reach one of them, name the gap in the PR body
+- When a change cannot reach one of those environments or other
+  repositories, name the gap in the PR body
 
 ## Git Workflow
 
@@ -84,6 +86,9 @@ This repository is a personal dotfiles repo. Scripts here may assume:
   editor) is set up by this repository's own bootstrap. Probing for
   `gtimeout` vs `timeout` vs no-timeout fallback is over-engineering —
   assume `timeout` is on PATH.
+  - A cloud environment has no Homebrew: a script that also runs there
+    can assume the default image and what
+    `bootstrap/claude-code-web.sh` installs
 - "Best-effort" failure is acceptable for discretionary helpers. Let
   bash propagate errors under `set -eu` so the user sees the real
   failure, instead of wrapping every step in `|| { stderr; exit 0; }`
