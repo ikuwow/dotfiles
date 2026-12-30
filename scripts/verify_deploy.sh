@@ -103,7 +103,10 @@ check_no_dangling_symlinks "$HOME/.hammerspoon"
 echo ""
 echo "=== Claude Code ==="
 check_symlink "$HOME/.claude/.mcp.json"
-check_symlink "$HOME/.claude/settings.json"
+# bootstrap/claude-code-web.sh puts an edited copy here in cloud environments
+if [ "${CLAUDE_CODE_REMOTE:-}" != "true" ]; then
+  check_symlink "$HOME/.claude/settings.json"
+fi
 check_symlink "$HOME/.claude/CLAUDE.md"
 check_dir "$HOME/.claude/skills"
 check_dir "$HOME/.claude/hooks"
