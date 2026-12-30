@@ -9,13 +9,13 @@
 #               (the cherry-pick-id trick)
 # A branch neither check matches is left alone, whatever its upstream
 # says, since the commits it carries exist nowhere else.
-# Worktrees attached to removable branches are removed first, without
-# --force; a dirty worktree skips that branch and the loop continues.
+# Worktrees attached to removable branches are removed first; a dirty
+# worktree skips that branch and the loop continues.
 # Clean detached-HEAD worktrees are removed too, and so are clean worktrees
 # of branches whose pull requests all closed without merging, while those
 # branches stay. Any of these worktrees is kept when it holds an operation
-# in progress, files flagged to hide their changes, or commits only it
-# refers to; ignored files are deleted with it. A worktree with initialized
+# in progress, files flagged to hide their changes, commits only it refers
+# to, or another worktree; ignored files are deleted with it. A worktree with initialized
 # submodules is removed when they hold nothing to lose either, and listed
 # for removal by hand otherwise. A listed branch worktree's branch goes on
 # the next run after that removal.
@@ -92,9 +92,11 @@ operation_in_progress() {
 #     worktree. The branch being cleaned up counts as holding its commits,
 #     though a squash leaves only their combined content in the default
 #     branch
+#   - another worktree inside its directory, which the global ignore of
+#     .worktrees/ hides from `git status`
 # A check that fails counts as holding work.
 holds_no_hidden_work() {
-  local wt="$1" flags unshared
+  local wt="$1" flags unshared worktrees
   if operation_in_progress "$wt"; then
     echo "operation in progress"
     return 1
@@ -108,6 +110,11 @@ holds_no_hidden_work() {
     echo "holds commits no shared ref holds"
     return 1
   fi
+  if ! worktrees=$(git -C "$wt" worktree list --porcelain) \
+    || [[ "$worktrees" == *"worktree $wt/"* ]]; then
+    echo "holds another worktree"
+    return 1
+  fi
 }
 
 # A failed check counts as having submodules.
@@ -117,22 +124,31 @@ has_submodules() {
   grep -q '^[^-]' <<<"$status"
 }
 
-# Succeeds when deleting the submodules' git dirs, which live under the
-# worktree's admin dir, loses nothing: no changes, no hidden work, and every
-# commit their refs, stashes, and worktrees reach is on a remote-tracking
-# branch. A check that fails counts as having something to lose.
+# Succeeds when removing the worktree with --force loses nothing its
+# submodules hold. The files are checked in each initialized submodule. The
+# commits are checked in every git dir under the worktree's admin dir, since
+# those go too, and a submodule that was deinitialized or that another
+# branch has keeps its git dir there. A commit counts as safe on a
+# remote-tracking branch; the reflog counts as holding one, since a
+# submodule's commits are often made on a detached HEAD. A check that fails
+# counts as having something to lose.
 submodules_hold_nothing() {
-  local wt="$1" changes paths sub unpushed
-  changes=$(git -C "$wt" status --porcelain --ignore-submodules=none) || return 1
+  local wt="$1" changes paths sub admin objects unpushed
+  changes=$(git -C "$wt" status --porcelain --untracked-files=normal --ignore-submodules=none) || return 1
   [ -z "$changes" ] || return 1
   # shellcheck disable=SC2016 # expanded by the shell foreach runs
   paths=$(git -C "$wt" submodule --quiet foreach --recursive 'printf "%s\n" "$PWD"') || return 1
   [ -n "$paths" ] || return 1
   while read -r sub; do
-    changes=$(git -C "$sub" status --porcelain --ignore-submodules=none) || return 1
+    changes=$(git -C "$sub" status --porcelain --untracked-files=normal --ignore-submodules=none) || return 1
     [ -z "$changes" ] || return 1
     holds_no_hidden_work "$sub" >/dev/null || return 1
-    unpushed=$(git -C "$sub" rev-list -n1 --all HEAD --not --remotes) || return 1
+  done <<<"$paths"
+  admin=$(git -C "$wt" rev-parse --absolute-git-dir) || return 1
+  paths=$(find "$admin/modules" -type d -name objects) || return 1
+  [ -n "$paths" ] || return 1
+  while read -r objects; do
+    unpushed=$(git --git-dir="${objects%/objects}" rev-list -n1 --all --reflog HEAD --not --remotes) || return 1
     [ -z "$unpushed" ] || return 1
   done <<<"$paths"
 }
@@ -162,13 +178,19 @@ remove_worktree() {
   return 1
 }
 
-# Succeeds when the branch has pull requests and all of them closed without
-# merging. The owner in `head` leaves out a fork's branch of the same name.
-all_prs_closed_unmerged() {
-  local result
-  result=$(gh api -X GET 'repos/{owner}/{repo}/pulls' -f state=all -F "head={owner}:$1" \
-    --jq 'length > 0 and all(.[]; .state == "closed" and .merged_at == null)') || return 2
-  [ "$result" = true ]
+# Print what the branch's pull requests say about it:
+#   - closed:  all of them closed without merging, one at the branch's tip
+#   - moved:   all of them closed without merging, none at the tip, so the
+#              branch has been worked on elsewhere or since
+#   - other:   none exist, or one is open or merged
+# The owner in `head` leaves out a fork's branch of the same name.
+pull_request_state() {
+  local branch="$1" tip
+  tip=$(git rev-parse --verify "refs/heads/$branch") || return 1
+  gh api -X GET 'repos/{owner}/{repo}/pulls' -f state=all -F "head={owner}:$branch" --jq "
+    if length == 0 or any(.[]; .state == \"open\" or .merged_at != null) then \"other\"
+    elif any(.[]; .head.sha == \"$tip\") then \"closed\"
+    else \"moved\" end"
 }
 
 # Branches reachable from the default branch (excluding the default itself).
@@ -205,12 +227,12 @@ while read -r branch; do
     if [ -z "$wt_path" ] || [ "$wt_path" = "$main_worktree" ] || [ "$pr_lookup" = no ]; then
       continue
     fi
-    status=0
-    all_prs_closed_unmerged "$branch" || status=$?
-    if [ "$status" -eq 2 ]; then
+    if ! pr_state=$(pull_request_state "$branch"); then
       echo "git-cleanup-branches: cannot read pull requests; worktrees of closed ones stay" >&2
       pr_lookup=no
-    elif [ "$status" -eq 0 ] && remove_worktree "$wt_path" "worktree of '$branch'"; then
+    elif [ "$pr_state" = moved ]; then
+      echo "git-cleanup-branches: keep worktree of '$branch' at $wt_path (its pull request closed at another commit)" >&2
+    elif [ "$pr_state" = closed ] && remove_worktree "$wt_path" "worktree of '$branch'"; then
       echo "Removed worktree of '$branch' at $wt_path (pull request closed without merging; branch kept)"
       closed_count=$((closed_count + 1))
     fi
