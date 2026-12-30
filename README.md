@@ -156,5 +156,5 @@ Environment variables:
   - Contents: Read and write
   - Pull requests: Read and write
   - Issues: Read and write
-  - Actions: Read-only (for `gh pr checks`, `gh run view`)
+  - Actions: Read and write (for `gh pr checks`, `gh run view`, `gh run rerun`)
   - Metadata: Read-only (granted automatically)
