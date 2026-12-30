@@ -23,28 +23,12 @@ here only takes effect after a corresponding line is added to
 The `# Claude Code` block in `scripts/deploy.sh` is the authoritative
 version of this table — keep them in sync when adding new entries.
 
-## Project cloud threads
+## Claude Code web
 
-A cloud thread in a claude.ai project does not put `~/.claude/CLAUDE.md`,
-`~/.claude/rules/`, or `~/.claude/agents/` into its context, although
-`bootstrap/claude-code-web.sh` deploys them. It reads the `.claude/`
-directory of each attached repository, so this repository's `.claude/`
-links back to the same sources:
-
-- `.claude/CLAUDE.md` → `AIRULES.md`
-- `.claude/rules` → `claude/rules`
-- `.claude/agents` → `claude/agents`
-
-A local session in this repository reaches each instruction file by both
-paths and loads it once. A cloud session outside a project can load two
-copies, since `~/.claude/` there points at the setup script's own clone
-in `~/dotfiles`.
-
-Threads do not run hooks from a repository's `.claude/settings.json`
-([What threads pick up from your repositories](https://code.claude.com/docs/en/claude-projects#what-threads-pick-up-from-your-repositories)),
-and the hooks in `~/.claude/settings.json` were seen not to run there
-either (Claude Code 2.1.358). To use hooks, run the thread through Remote
-Control.
+`bootstrap/claude-code-web.sh` copies `AIRULES.md`, `rules/`, and
+`agents/` to `/home/user/.claude/`, and points the `~/.claude/` links at
+the copies. Threads of a claude.ai project read that directory for every
+repository, and do not read these files from `~/.claude/`.
 
 ## Setup script
 
