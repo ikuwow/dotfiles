@@ -14,6 +14,11 @@
         "./rule-edit",
         "./pr-issue-writing"
       ]
+    },
+    {
+      "name": "ikuwow-cloud",
+      "source": "./claude-plugins/ikuwow-cloud",
+      "description": "AIRULES.md and the agents of ikuwow/dotfiles for cloud sessions"
     }
   ]
 }

@@ -63,7 +63,8 @@ Editing any dotfile means editing the source file in this repository.
 | Shell / version-manager dotfiles (`.bashrc`, `.aliases`, etc.) | `~/` |
 | `xdg-config/*` (all subdirectories) | `~/.config/` |
 | `bin/*` (executable files) | `~/bin/` |
-| `claude/` (settings, hooks, skills, agents, rules) | `~/.claude/` |
+| `claude/` (settings, hooks, skills, rules) | `~/.claude/` |
+| `claude-plugins/ikuwow-cloud/agents/` | `~/.claude/agents/` |
 | `hammerspoon/*` (files) | `~/.hammerspoon/` |
 | `AIRULES.md` | Global AI instructions for Claude and Codex |
 
@@ -82,7 +83,7 @@ dotfiles/
 ├── bin/            # Custom executable scripts → ~/bin/
 ├── xdg-config/     # XDG config files → ~/.config/
 ├── claude/         # Claude Code settings → ~/.claude/
-├── .claude-plugin/ # Plugin marketplace for claude.ai, listing selected skills from claude/skills/
+├── .claude-plugin/ # Plugin marketplace for claude.ai: selected skills and the ikuwow-cloud plugin
 ├── claude-plugins/ # Claude Code plugin marketplace, installed by scripts/claude-code-setup.sh
 ├── codex/          # Codex CLI rules → ~/.codex/
 ├── hammerspoon/    # Hammerspoon config → ~/.hammerspoon/
@@ -140,6 +141,8 @@ On Linux, the bootstrap process deploys symlinks and exits. Homebrew is not used
 The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same skills. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
 
 ### Claude Code Web
+
+Threads of claude.ai projects get `AIRULES.md` and the agents from the [`ikuwow-cloud` plugin](claude-plugins/ikuwow-cloud/README.md), so add it to the claude.ai account with the steps in [Skills in claude.ai](#skills-in-claudeai), selecting `ikuwow-cloud`.
 
 When `CLAUDE_CODE_REMOTE=true` is detected (set automatically by Claude Code web), `bootstrap.sh` runs `bootstrap/claude-code-web.sh` instead of the full macOS setup. It installs a few packages missing from the default image, deploys the dotfile symlinks, and runs `scripts/claude-code-setup.sh` to register MCP servers and install Claude Code plugins. See those scripts for the exact list.
 

@@ -81,7 +81,7 @@ mkdir -p "$HOME/.claude/hooks"
 find "$DOTPATH/claude/hooks" -maxdepth 1 -mindepth 1 -type f ! -name 'test_*' -exec ln -fvns {} "$HOME/.claude/hooks/" \;
 find "$HOME/.claude/hooks/" -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
 mkdir -p "$HOME/.claude/agents"
-find "$DOTPATH/claude/agents" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/agents/" \;
+find "$DOTPATH/claude-plugins/ikuwow-cloud/agents" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/agents/" \;
 find "$HOME/.claude/agents/" -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
 mkdir -p "$HOME/.claude/rules"
 find "$DOTPATH/claude/rules" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/rules/" \;

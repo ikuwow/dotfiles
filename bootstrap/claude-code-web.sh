@@ -21,6 +21,11 @@ scripts/deploy.sh
 mkdir -p "$HOME/.local/bin"
 find "$HOME/bin/" -maxdepth 1 -type l -exec ln -fns {} "$HOME/.local/bin/" \;
 
+# claude/settings.json turns the ikuwow-cloud plugin off for a Mac. A thread of
+# a claude.ai project reads enabledPlugins from this file, so drop that entry.
+rm "$HOME/.claude/settings.json"
+jq 'del(.enabledPlugins["ikuwow-cloud@synced"])' claude/settings.json > "$HOME/.claude/settings.json"
+
 # Register MCP servers and install plugins
 # (user-level .mcp.json and enabledPlugins are not applied automatically in remote sessions)
 scripts/claude-code-setup.sh
