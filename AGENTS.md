@@ -22,26 +22,15 @@ are symlinks pointing to files in this repository.
 
 ## Target Environments
 
-This repository serves these environments, in order of priority:
+The user's Macs come first, then Claude Code cloud environments
+(including project threads) and Linux machines.
 
-1. The user's Macs
-1. Claude Code cloud environments (sessions on claude.ai, including
-   threads of a project), which `bootstrap/claude-code-web.sh` sets up,
-   and Linux machines, where the bootstrap only deploys the symlinks
-
-Weigh a design by that order:
-
-- Choose what works best on a Mac, and keep support for the other
-  environments from making the Mac setup worse or harder to maintain
-- Among designs that serve a Mac equally well, choose the one that also
-  works in the other environments
-- Where reaching the other environments would take a mechanism of its
-  own, keep it small or leave the gap, and name a gap in the PR body
-
-In each environment, `AIRULES.md`, the files under `claude/`, and the
-MCP servers and plugins that `scripts/claude-code-setup.sh` sets up are
-meant for sessions in every repository the user works in, so a change to
-them that works only in this repository is incomplete.
+- Design for the Mac, and prefer an option that also works in the
+  others. Where that takes a mechanism only they need, keep it minimal
+  or leave the gap and name it in the PR body
+- The agent configuration (`AIRULES.md`, `claude/`, MCP servers,
+  plugins) serves every repository the user works in, so make a change
+  to it take effect outside this repository too
 
 ## Git Workflow
 
@@ -90,13 +79,10 @@ tracked config.
 
 This repository is a personal dotfiles repo. Scripts here may assume:
 
-- The host environment (PATH, brew packages like coreutils, shell,
-  editor) is set up by this repository's own bootstrap. Probing for
+- The host environment (PATH, shell, editor, and on a Mac brew packages
+  like coreutils) is set up by this repository's own bootstrap. Probing for
   `gtimeout` vs `timeout` vs no-timeout fallback is over-engineering —
   assume `timeout` is on PATH.
-  - Homebrew packages are present only on a Mac: a script that also runs
-    in a cloud environment can assume the default image and what
-    `bootstrap/claude-code-web.sh` installs
 - "Best-effort" failure is acceptable for discretionary helpers. Let
   bash propagate errors under `set -eu` so the user sees the real
   failure, instead of wrapping every step in `|| { stderr; exit 0; }`
