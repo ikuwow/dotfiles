@@ -31,11 +31,12 @@ jobs:
       - name: Verify deploy
         run: ~/dotfiles/scripts/verify_deploy.sh
   claude-code-web:
-    runs-on: ubuntu-latest
+    # Same OS version as a cloud session
+    runs-on: ubuntu-24.04
     defaults:
       run:
         # A cloud session runs its setup script as root
-        shell: sudo -EH bash -e {0}
+        shell: sudo -H --preserve-env=BRANCH,CLAUDE_CODE_REMOTE bash -e {0}
     env:
       CLAUDE_CODE_REMOTE: 'true'
     steps:
