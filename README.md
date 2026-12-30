@@ -64,7 +64,7 @@ Editing any dotfile means editing the source file in this repository.
 | `xdg-config/*` (all subdirectories) | `~/.config/` |
 | `bin/*` (executable files) | `~/bin/` |
 | `claude/` (settings, hooks, skills, rules) | `~/.claude/` |
-| `claude-plugins/ikuwow-cloud/agents/` | `~/.claude/agents/` |
+| `claude-plugins/ikuwow/` (skills, agents) | `~/.claude/` |
 | `hammerspoon/*` (files) | `~/.hammerspoon/` |
 | `AIRULES.md` | Global AI instructions for Claude and Codex |
 
@@ -83,8 +83,8 @@ dotfiles/
 ├── bin/            # Custom executable scripts → ~/bin/
 ├── xdg-config/     # XDG config files → ~/.config/
 ├── claude/         # Claude Code settings → ~/.claude/
-├── .claude-plugin/ # Plugin marketplace for claude.ai: selected skills and the ikuwow-cloud plugin
-├── claude-plugins/ # Claude Code plugins: pr-watch (scripts/claude-code-setup.sh) and ikuwow-cloud (.claude-plugin/)
+├── .claude-plugin/ # Plugin marketplace that claude.ai reads, listing the ikuwow plugin
+├── claude-plugins/ # Claude Code plugins: pr-watch (scripts/claude-code-setup.sh) and ikuwow (.claude-plugin/)
 ├── codex/          # Codex CLI rules → ~/.codex/
 ├── hammerspoon/    # Hammerspoon config → ~/.hammerspoon/
 ├── userscripts/    # Safari userscripts loaded by the Userscripts extension
@@ -129,20 +129,20 @@ See each script for its exact steps.
 
 On Linux, the bootstrap process deploys symlinks and exits. Homebrew is not used on Linux in this project; shell configuration (`.bash_profile`, `.bashrc`) detects whether Homebrew is installed and skips all Homebrew-dependent setup when it is absent.
 
-### Skills in claude.ai
+### Plugin for claude.ai
 
-`.claude-plugin/marketplace.json` publishes the skills listed in it as the `ikuwow-skills` plugin, which makes them available in claude.ai chat. To install it on an account:
+The [`ikuwow` plugin](claude-plugins/ikuwow/README.md) carries what claude.ai gets from this repository: `AIRULES.md`, the agents, and selected skills. To install it on an account:
 
 1. Open [Plugins](https://claude.ai/customize/plugins) on claude.ai or in the Claude desktop app (under "Customize" if the sidebar shows that instead)
 1. Select "Add" > "Add marketplace" and enter `ikuwow/dotfiles`
-1. Select `ikuwow-skills` in the list, then "Add"
+1. Select `ikuwow` in the list, then "Add"
 1. Turn on "Sync automatically" for the marketplace, so that a push to `main` updates the plugin
 
-The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same skills. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
+The plugin belongs to the account, so its skills are also available in the mobile app. `claude/settings.json` turns off the copy that syncs to Claude Code, where `scripts/deploy.sh` already links the same files. See the [plugins documentation](https://claude.com/docs/plugins/overview.md) for details.
 
 ### Claude Code Web
 
-Threads of claude.ai projects get `AIRULES.md` and the agents from the [`ikuwow-cloud` plugin](claude-plugins/ikuwow-cloud/README.md), so add it to the claude.ai account with the steps in [Skills in claude.ai](#skills-in-claudeai), selecting `ikuwow-cloud`.
+Projects on claude.ai get `AIRULES.md` and the agents from the [plugin](#plugin-for-claudeai), not from the setup script below.
 
 When `CLAUDE_CODE_REMOTE=true` is detected (set automatically by Claude Code web), `bootstrap.sh` runs `bootstrap/claude-code-web.sh` instead of the full macOS setup. It installs a few packages missing from the default image, deploys the dotfile symlinks, and runs `scripts/claude-code-setup.sh` to register MCP servers and install Claude Code plugins. See those scripts for the exact list.
 

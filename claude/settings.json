@@ -10,6 +10,7 @@
       "Read(~/.claude/rules/*)",
       "Read(~/.claude/skills/**)",
       "Read(~/dotfiles/claude/**)",
+      "Read(~/dotfiles/claude-plugins/**)",
       "Bash(ls *)",
       "Bash(cd .worktrees/*)",
       "Bash(echo *)",
@@ -443,8 +444,7 @@
     "security-guidance@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true,
     "pr-watch@ikuwow-dotfiles": true,
-    "ikuwow-skills@synced": false,
-    "ikuwow-cloud@synced": false
+    "ikuwow@synced": false
   },
   "extraKnownMarketplaces": {
     "openai-codex": {

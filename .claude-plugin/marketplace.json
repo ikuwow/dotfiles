@@ -1,24 +1,14 @@
 {
   "name": "ikuwow-web",
-  "description": "Personal skills for claude.ai, changed without notice",
+  "description": "Personal plugin for claude.ai and Claude Code cloud sessions, changed without notice",
   "owner": {
     "name": "ikuwow"
   },
   "plugins": [
     {
-      "name": "ikuwow-skills",
-      "source": "./claude/skills",
-      "description": "Personal skills",
-      "skills": [
-        "./technical-writing",
-        "./rule-edit",
-        "./pr-issue-writing"
-      ]
-    },
-    {
-      "name": "ikuwow-cloud",
-      "source": "./claude-plugins/ikuwow-cloud",
-      "description": "AIRULES.md and the agents of ikuwow/dotfiles for cloud sessions"
+      "name": "ikuwow",
+      "source": "./claude-plugins/ikuwow",
+      "description": "Skills, agents, and global rules of ikuwow/dotfiles"
     }
   ]
 }

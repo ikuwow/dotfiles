@@ -75,13 +75,13 @@ link claude/settings.json          "$HOME/.claude/settings.json"
 link claude/statusline-command.sh  "$HOME/.claude/statusline-command.sh"
 link AIRULES.md           "$HOME/.claude/CLAUDE.md"
 mkdir -p "$HOME/.claude/skills"
-find "$DOTPATH/claude/skills" -maxdepth 1 -mindepth 1 -type d -exec ln -fvns {} "$HOME/.claude/skills/" \;
+find "$DOTPATH/claude/skills" "$DOTPATH/claude-plugins/ikuwow/skills" -maxdepth 1 -mindepth 1 -type d -exec ln -fvns {} "$HOME/.claude/skills/" \;
 find "$HOME/.claude/skills/" -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
 mkdir -p "$HOME/.claude/hooks"
 find "$DOTPATH/claude/hooks" -maxdepth 1 -mindepth 1 -type f ! -name 'test_*' -exec ln -fvns {} "$HOME/.claude/hooks/" \;
 find "$HOME/.claude/hooks/" -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
 mkdir -p "$HOME/.claude/agents"
-find "$DOTPATH/claude-plugins/ikuwow-cloud/agents" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/agents/" \;
+find "$DOTPATH/claude-plugins/ikuwow/agents" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/agents/" \;
 find "$HOME/.claude/agents/" -maxdepth 1 -type l ! -exec test -e {} \; -print -delete
 mkdir -p "$HOME/.claude/rules"
 find "$DOTPATH/claude/rules" -maxdepth 1 -mindepth 1 -type f -name '*.md' -exec ln -fvns {} "$HOME/.claude/rules/" \;

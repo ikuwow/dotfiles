@@ -40,13 +40,13 @@ for path in "$DOTPATH"/claude/rules/*.md; do
   name=$(basename "$path")
   check_loaded "rule $name" "/rules/$name |"
 done
-for path in "$DOTPATH"/claude-plugins/ikuwow-cloud/agents/*.md; do
+for path in "$DOTPATH"/claude-plugins/ikuwow/agents/*.md; do
   name=$(basename "$path" .md)
   check_loaded "agent $name" "| $name | User |"
 done
 # A skill whose frontmatter does not parse stays listed without its
 # description, at "< 20" tokens instead of "~<count>"
-for path in "$DOTPATH"/claude/skills/*/; do
+for path in "$DOTPATH"/claude/skills/*/ "$DOTPATH"/claude-plugins/ikuwow/skills/*/; do
   name=$(basename "$path")
   check_loaded "skill $name" "| $name | User | ~"
 done

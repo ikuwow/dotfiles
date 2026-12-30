@@ -13,11 +13,12 @@ here only takes effect after a corresponding line is added to
 | `.mcp.json`                   | `~/.claude/.mcp.json`             | MCP server registry the `claude` CLI reads. The file itself is edited by hand; server registration runs through `scripts/claude-code-setup.sh`. |
 | `settings.json`               | `~/.claude/settings.json`         | Permissions (`allow` / `ask` / `deny`), hooks, env. Schema: <https://json.schemastore.org/claude-code-settings.json>. |
 | `statusline-command.sh`       | `~/.claude/statusline-command.sh` | Renders the status line.                                                                                      |
-| `../AIRULES.md`               | `~/.claude/CLAUDE.md`             | Global instructions Claude reads on every session. Also linked to `~/.codex/AGENTS.md`. |
-| `../claude-plugins/ikuwow-cloud/agents/*.md` | `~/.claude/agents/*.md`           | Subagent definitions.                                                                                         |
+| `../AIRULES.md`               | `~/.claude/CLAUDE.md`             | Global instructions Claude reads on every session. Also linked to `~/.codex/AGENTS.md`, and part of the [`ikuwow` plugin](../claude-plugins/ikuwow/README.md). |
+| `../claude-plugins/ikuwow/agents/*.md` | `~/.claude/agents/*.md`           | Subagent definitions.                                                                                         |
 | `hooks/*` (`! test_*`)        | `~/.claude/hooks/*`               | Hook scripts. Test fixtures under `hooks/test_*` are intentionally excluded.                                  |
 | `rules/*.md`                  | `~/.claude/rules/*.md`            | Topic-scoped rule files (development practice, execution judgment, git, GitHub, rule authoring, etc.).        |
 | `skills/<name>/`              | `~/.claude/skills/<name>/`        | Skills. Each directory symlinked as a whole.                                                                  |
+| `../claude-plugins/ikuwow/skills/<name>/` | `~/.claude/skills/<name>/`        | Skills that claude.ai also gets, through the `ikuwow` plugin.                                                 |
 | `plugins/config.json`         | (not symlinked)                   | Plugin enablement, applied via `scripts/claude-code-setup.sh`. Read by the `claude` CLI from its own state.   |
 
 The `# Claude Code` block in `scripts/deploy.sh` is the authoritative

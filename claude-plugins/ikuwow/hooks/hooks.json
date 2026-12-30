@@ -1,0 +1,15 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|clear|compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "echo \"The user's global rules, from AIRULES.md in ikuwow/dotfiles. Where a copy of AIRULES.md in the user preferences differs, follow this one.\"; echo; cat \"${CLAUDE_PLUGIN_ROOT}/AIRULES.md\""
+          }
+        ]
+      }
+    ]
+  }
+}

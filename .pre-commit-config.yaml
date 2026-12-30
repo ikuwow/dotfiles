@@ -27,7 +27,7 @@ repos:
         entry: scripts/check_rule_budget.sh
         language: script
         pass_filenames: false
-        files: ^(AIRULES\.md|claude/rules/.*\.md)$
+        files: ^(claude-plugins/ikuwow/AIRULES\.md|claude/rules/.*\.md)$
       - id: check-userscript-version
         name: Check userscript version bump
         entry: scripts/check_userscript_version.sh
