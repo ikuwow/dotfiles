@@ -452,15 +452,15 @@ differences.
    failed steps, which a conclusion like `cancelled` or `timed_out` does
    not have. When the log shows a failure of an external service, such as
    a 5xx or a dropped connection on a download, no change to the branch
-   fixes it, so wait for the service and rerun the failed jobs with
-   `gh run rerun <databaseId> --failed` in place of the rest of this
-   item. Otherwise fix and push under the same pre-push checks. When the
-   failing check is an Actions job, a dispatched implementer built this
-   PR, and its handback is unused, hand the failure back to it instead
-   under the handback bound in `implementer-dispatch.md`, and push
-   anything it left under the same pre-push checks. When the fix
-   is a design change, that push opens the design-change round from
-   Principles.
+   fixes it, so keep rerunning the failed jobs with
+   `gh run rerun <databaseId> --failed` until they pass, in place of the
+   rest of this item. Otherwise fix and push under the same pre-push
+   checks. When the failing check is an Actions job, a dispatched
+   implementer built this PR, and its handback is unused, hand the
+   failure back to it instead under the handback bound in
+   `implementer-dispatch.md`, and push anything it left under the same
+   pre-push checks. When the fix is a design change, that push opens the
+   design-change round from Principles.
 
 1. Exit conditions:
    - A `STATE: MERGED` or `STATE: CLOSED` event with no `STATE: OPEN`
