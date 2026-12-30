@@ -91,7 +91,8 @@ loaded when it is another repository than the working directory's.
   surfaces too
   - A duplicate is another issue or PR covering the same problem, or
     for a PR another PR making the same change (the issue a PR
-    addresses is its parent)
+    addresses is its parent, and a PR closed for this one to replace is
+    its predecessor)
   - When one turns up, stop and ask the user whether to comment on it,
     create a new one linked to it, or drop it
 

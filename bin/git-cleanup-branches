@@ -11,12 +11,13 @@
 # says, since the commits it carries exist nowhere else.
 # Worktrees attached to removable branches are removed first, without
 # --force; a dirty worktree skips that branch and the loop continues.
-# Clean detached-HEAD worktrees are removed too. Either kind is kept when
-# it holds an operation in progress, files flagged to hide their changes,
-# or commits only it refers to; ignored files are deleted with it. Of the
-# rest, worktrees with initialized submodules are listed for removal by
-# hand, and a listed branch worktree's branch goes on the next run after
-# that removal.
+# Clean detached-HEAD worktrees are removed too, and so are clean worktrees
+# of branches whose pull requests closed without merging, while those
+# branches stay. Any of these is kept when it holds an operation in
+# progress, files flagged to hide their changes, or commits only it refers
+# to; ignored files are deleted with it. Of the rest, worktrees with
+# initialized submodules are listed for removal by hand, and a listed
+# branch worktree's branch goes on the next run after that removal.
 #
 # Origin of the squash-merge detection trick:
 # https://github.com/not-an-aardvark/git-delete-squashed#sh
@@ -51,10 +52,11 @@ git checkout -q "$default_branch"
 # `wc -l` can count them.
 pruned_count=$(git worktree prune -v 2>&1 | wc -l | tr -d ' ')
 
-# Build branch -> worktree path map once.
+# Build branch -> worktree path map once, without the main worktree (the
+# first entry), which git never removes.
 worktree_map=$(git worktree list --porcelain | awk '
-  /^worktree /  { path = substr($0, 10) }
-  /^branch /    {
+  /^worktree /  { path = substr($0, 10); n++ }
+  /^branch / && n > 1 {
     ref = substr($0, 8)
     sub(/^refs\/heads\//, "", ref)
     print ref "\t" path
@@ -118,13 +120,37 @@ holds_no_hidden_work() {
   fi
 }
 
-# Call only after holds_no_hidden_work succeeds, since the --force suggested
-# here would discard that work.
+# Remove a worktree that holds nothing to lose, and otherwise say why it
+# stays. The submodule listing comes after the hidden-work check, since the
+# --force it suggests would discard that work.
 candidate_count=0
-list_candidate() {
-  local wt="$1" what="$2"
-  echo "git-cleanup-branches: $what has initialized submodules; check it, then remove it with: git worktree remove --force '$wt'"
-  candidate_count=$((candidate_count + 1))
+remove_worktree() {
+  local wt="$1" what="$2" reason
+  if ! reason=$(holds_no_hidden_work "$wt"); then
+    echo "git-cleanup-branches: keep $what at $wt ($reason)" >&2
+    return 1
+  fi
+  if has_submodules "$wt"; then
+    echo "git-cleanup-branches: $what at $wt has initialized submodules; check it, then remove it with: git worktree remove --force '$wt'"
+    candidate_count=$((candidate_count + 1))
+    return 1
+  fi
+  if ! git worktree remove "$wt"; then
+    echo "git-cleanup-branches: keep $what at $wt (not removable; uncommitted changes?)" >&2
+    return 1
+  fi
+}
+
+# Succeeds when the branch's pull requests all closed without merging, one of
+# them at the branch's tip; a branch that has moved since may be in use. A
+# failed lookup counts as not closed. The owner in `head` leaves out a fork's
+# branch of the same name.
+pr_closed_unmerged() {
+  local tip closed
+  tip=$(git rev-parse "refs/heads/$1") || return 1
+  closed=$(gh api -X GET 'repos/{owner}/{repo}/pulls' -f state=all -F "head={owner}:$1" --jq "
+    all(.[]; .state == \"closed\" and .merged_at == null) and any(.[]; .head.sha == \"$tip\")") || return 1
+  [ "$closed" = true ]
 }
 
 # Branches reachable from the default branch (excluding the default itself).
@@ -135,6 +161,7 @@ merged_set=$(git branch --merged "$default_branch" --format='%(refname:short)' \
 merged_count=0
 squashed_count=0
 removed_count=0
+closed_count=0
 
 while read -r branch; do
   [ -z "$branch" ] && continue
@@ -153,24 +180,18 @@ while read -r branch; do
     category=squashed
   fi
 
+  wt_path=$(lookup_worktree "$branch")
   if [ -z "$category" ]; then
+    if [ -n "$wt_path" ] && pr_closed_unmerged "$branch" \
+      && remove_worktree "$wt_path" "worktree of '$branch'"; then
+      echo "Removed worktree of '$branch' (pull request closed without merging; branch kept)"
+      closed_count=$((closed_count + 1))
+    fi
     continue
   fi
 
-  wt_path=$(lookup_worktree "$branch")
-  if [ -n "$wt_path" ]; then
-    if ! reason=$(holds_no_hidden_work "$wt_path"); then
-      echo "git-cleanup-branches: skip '$branch' (worktree at $wt_path: $reason)" >&2
-      continue
-    fi
-    if has_submodules "$wt_path"; then
-      list_candidate "$wt_path" "worktree of '$branch' at $wt_path"
-      continue
-    fi
-    if ! git worktree remove "$wt_path"; then
-      echo "git-cleanup-branches: skip '$branch' (worktree at $wt_path not removable; uncommitted changes?)" >&2
-      continue
-    fi
+  if [ -n "$wt_path" ] && ! remove_worktree "$wt_path" "worktree of '$branch'"; then
+    continue
   fi
 
   if ! git branch -D "$branch"; then
@@ -190,22 +211,12 @@ done < <(git for-each-ref refs/heads/ '--format=%(refname:short)')
 detached_count=0
 while read -r wt_path; do
   [ -z "$wt_path" ] && continue
-  if ! reason=$(holds_no_hidden_work "$wt_path"); then
-    echo "git-cleanup-branches: keep detached worktree at $wt_path ($reason)" >&2
-    continue
+  if remove_worktree "$wt_path" "detached worktree"; then
+    detached_count=$((detached_count + 1))
   fi
-  if has_submodules "$wt_path"; then
-    list_candidate "$wt_path" "detached worktree at $wt_path"
-    continue
-  fi
-  if ! git worktree remove "$wt_path"; then
-    echo "git-cleanup-branches: keep detached worktree at $wt_path (not removable; uncommitted changes?)" >&2
-    continue
-  fi
-  detached_count=$((detached_count + 1))
 done < <(git worktree list --porcelain | awk '
   /^worktree / { path = substr($0, 10); n++ }
   /^detached$/ { if (n > 1) print path }
 ')
 
-echo "removed $removed_count branches (merged: $merged_count, squashed: $squashed_count) and $detached_count detached worktrees; listed $candidate_count worktrees with submodules; pruned $pruned_count worktree entries"
+echo "removed $removed_count branches (merged: $merged_count, squashed: $squashed_count), $closed_count worktrees of closed pull requests, and $detached_count detached worktrees; listed $candidate_count worktrees with submodules; pruned $pruned_count worktree entries"
