@@ -81,12 +81,17 @@ def has_unsafe_substitution(command: str) -> bool:
 
 
 def has_command_separator(command: str) -> bool:
-    """Check if command has ``;``, ``&``, ``|``, or a newline outside quotes.
+    """Check if command may run a second command.
 
-    Each of them can start another command, so a caller that judges a
-    command by its first words must not vouch for the rest. A redirect
-    such as ``2>&1`` and a heredoc also count, which costs a dialog and
-    never an approval.
+    True for ``;``, ``&``, ``|``, ``(``, or a newline outside quotes,
+    since a caller that judges a command by its first words must not
+    vouch for the rest. Also True for ``$'...'`` and a ``#`` comment,
+    whose quote characters do not pair the way this scan reads them, so
+    a separator after one could look quoted.
+
+    A redirect such as ``2>&1``, a heredoc, and a single command using
+    ``$'...'`` therefore count too, which costs a dialog and never an
+    approval.
 
     >>> has_command_separator("git commit -m 'x' && gh pr merge 1")
     True
@@ -97,7 +102,14 @@ def has_command_separator(command: str) -> bool:
     >>> has_command_separator("git commit -m 'x'\\ngit branch -D foo")
     True
 
-    Quoted and escaped separators, and a line continuation:
+    >>> has_command_separator("git commit -F <(git branch -D foo)")
+    True
+    >>> has_command_separator("git commit -m $'Don\\\\'t' && gh pr merge 1")
+    True
+    >>> has_command_separator("git commit -m 'x' # don't\\ngh pr merge 1")
+    True
+
+    Quoted and escaped separators, a line continuation, and an issue number:
     >>> has_command_separator("gh pr create --body 'a && b; c\\nd | e'")
     False
     >>> has_command_separator('git commit -m "a && \\\\"b\\\\"; c"')
@@ -105,6 +117,8 @@ def has_command_separator(command: str) -> bool:
     >>> has_command_separator("git commit -m 'don'\\\\''t; stop'")
     False
     >>> has_command_separator("gh pr create \\\\\\n  --title 'x'")
+    False
+    >>> has_command_separator("git commit -m 'Fix #1' -m o/r#1")
     False
     """
     quote = ""
@@ -117,9 +131,13 @@ def has_command_separator(command: str) -> bool:
         if quote:
             if ch == quote:
                 quote = ""
+        elif command.startswith("$'", i):
+            return True
+        elif ch == "#" and command[i - 1:i].isspace():
+            return True
         elif ch in "'\"":
             quote = ch
-        elif ch in ";&|\n":
+        elif ch in ";&|(\n":
             return True
         i += 1
     return False
