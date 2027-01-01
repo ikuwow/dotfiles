@@ -80,6 +80,51 @@ def has_unsafe_substitution(command: str) -> bool:
     return False
 
 
+def has_command_separator(command: str) -> bool:
+    """Check if command has ``;``, ``&``, ``|``, or a newline outside quotes.
+
+    Each of them can start another command, so a caller that judges a
+    command by its first words must not vouch for the rest. A redirect
+    such as ``2>&1`` and a heredoc also count, which costs a dialog and
+    never an approval.
+
+    >>> has_command_separator("git commit -m 'x' && gh pr merge 1")
+    True
+    >>> has_command_separator("git commit -m 'x'; git branch -D foo")
+    True
+    >>> has_command_separator("git commit -m 'x' | tee log")
+    True
+    >>> has_command_separator("git commit -m 'x'\\ngit branch -D foo")
+    True
+
+    Quoted and escaped separators, and a line continuation:
+    >>> has_command_separator("gh pr create --body 'a && b; c\\nd | e'")
+    False
+    >>> has_command_separator('git commit -m "a && \\\\"b\\\\"; c"')
+    False
+    >>> has_command_separator("git commit -m 'don'\\\\''t; stop'")
+    False
+    >>> has_command_separator("gh pr create \\\\\\n  --title 'x'")
+    False
+    """
+    quote = ""
+    i = 0
+    while i < len(command):
+        ch = command[i]
+        if ch == "\\" and quote != "'":
+            i += 2
+            continue
+        if quote:
+            if ch == quote:
+                quote = ""
+        elif ch in "'\"":
+            quote = ch
+        elif ch in ";&|\n":
+            return True
+        i += 1
+    return False
+
+
 def approve_and_exit():
     """Print the JSON approval decision and exit."""
     print(json.dumps({

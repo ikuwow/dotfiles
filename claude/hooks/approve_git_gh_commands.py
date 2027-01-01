@@ -7,13 +7,20 @@ single-quoted strings where the shell will NOT expand them.
 
 This hook auto-approves git commit, gh pr create, and gh issue create
 commands when all command substitution ($() or backticks) is inside
-single-quoted strings (i.e. safe / not expanded by the shell).
+single-quoted strings (i.e. safe / not expanded by the shell). A command
+chained to another one is left to the dialog, since an approval here
+would answer an ``ask`` rule matching the other command.
 
 Spec: https://code.claude.com/docs/en/hooks
 """
 import sys
 
-from hook_utils import approve_and_exit, has_unsafe_substitution, read_hook_input
+from hook_utils import (
+    approve_and_exit,
+    has_command_separator,
+    has_unsafe_substitution,
+    read_hook_input,
+)
 
 APPROVED_PREFIXES = (
     "git commit",
@@ -33,6 +40,8 @@ def should_approve(tool_name: str, command: str) -> bool:
     True
     >>> should_approve("Bash", "git commit -m \\"$(evil)\\"")
     False
+    >>> should_approve("Bash", "git commit -m 'x' && gh pr merge 1")
+    False
     >>> should_approve("Bash", "git push origin main")
     False
     >>> should_approve("Edit", "git commit -m 'wrong tool'")
@@ -40,10 +49,10 @@ def should_approve(tool_name: str, command: str) -> bool:
     """
     if tool_name != "Bash":
         return False
-    stripped = command.lstrip()
+    stripped = command.strip()
     if not stripped.startswith(APPROVED_PREFIXES):
         return False
-    if has_unsafe_substitution(stripped):
+    if has_unsafe_substitution(stripped) or has_command_separator(stripped):
         return False
     return True
 
