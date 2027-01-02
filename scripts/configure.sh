@@ -76,11 +76,19 @@ echo "Configuring SystemUIServer..."
 defaults write com.apple.systemuiserver menuExtras -array \
   "/System/Library/CoreServices/Menu Extras/TimeMachine.menu" \
   "/System/Library/CoreServices/Menu Extras/Bluetooth.menu" \
-  "/System/Library/CoreServices/Menu Extras/TextInput.menu" \
-  "/System/Library/CoreServices/Menu Extras/Clock.menu" \
-  "/System/Library/CoreServices/Menu Extras/AirPort.menu"
+  "/System/Library/CoreServices/Menu Extras/Clock.menu"
 defaults write com.apple.menuextra.clock isAnalog -bool true
 condkillall SystemUIServer
+
+echo "Configuring menu bar items..."
+# The values a Mac on macOS 27.3 holds while it hides the items
+defaults -currentHost write com.apple.controlcenter WiFi -int 24
+defaults -currentHost write com.apple.controlcenter Battery -int 9
+defaults -currentHost write com.apple.controlcenter Sound -int 8
+defaults -currentHost write com.apple.controlcenter Siri -int 8
+defaults write com.apple.Siri StatusMenuVisible -bool false
+defaults write com.apple.TextInputMenu visible -bool false
+condkillall ControlCenter
 
 echo "Configuring Dock..."
 defaults write com.apple.dock show-recents -bool false
