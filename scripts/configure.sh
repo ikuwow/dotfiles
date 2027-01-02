@@ -81,14 +81,13 @@ defaults write com.apple.menuextra.clock isAnalog -bool true
 condkillall SystemUIServer
 
 echo "Configuring menu bar items..."
-# Apple does not document these values; they are the ones a Mac on
-# macOS 27.3 holds while it hides the items
+# The values a Mac on macOS 27.3 holds while it hides the items
 defaults -currentHost write com.apple.controlcenter WiFi -int 24
 defaults -currentHost write com.apple.controlcenter Battery -int 9
 defaults -currentHost write com.apple.controlcenter Sound -int 8
 defaults -currentHost write com.apple.controlcenter Siri -int 8
 defaults write com.apple.Siri StatusMenuVisible -bool false
-defaults write com.apple.TextInputMenu visible -bool false  # Input source
+defaults write com.apple.TextInputMenu visible -bool false
 condkillall ControlCenter
 
 echo "Configuring Dock..."
